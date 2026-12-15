@@ -210,28 +210,143 @@ i omijania przeszkód.
 
 \subsection{Struktura repozytorium}
 
-Należy krótko opisać strukturę repozytorium i najważniejsze pliki projektu.
-
 \begin{verbatim}
-repozytorium/
-|-- src/
-|-- experiments/
-|-- report/
-|-- results/
-`-- README.md
+Crawler/
+|-- Assets/
+|   |-- Scenes/
+|   |   `-- SampleScene.unity
+|   |-- Scripts/
+|   |   |-- CrawlerAgent.cs
+|   |   |-- CrawlerFootTrigger.cs
+|   |   |-- TargetPickup.cs
+|   |   |-- CameraFollow.cs
+|   |   `-- JointTest.cs
+|   |-- crawler_config.yaml
+|   `-- results/
+|       |-- CrawlerTraining1/
+|       `-- CrawlerTraining2/
+|-- Packages/
+|-- ProjectSettings/
+|-- Raport/
+|   `-- szablon_raportu.tex
+|-- Assembly-CSharp.csproj
+`-- Crawler.sln
 \end{verbatim}
+
+\texttt{Assets/Scenes/SampleScene.unity} zawiera model robota, podłoże,
+punkt celu oraz skonfigurowany komponent \texttt{CrawlerAgent}.
+\\Logika agenta znajduje się głównie w 
+\texttt{Assets/Scripts/CrawlerAgent.cs}.
+\\Skrypty \texttt{CrawlerFootTrigger.cs} i \texttt{TargetPickup.cs}
+przekazują do agenta odpowiednio informacje o kontakcie stóp i zbieraniu celu.
+\\\texttt{crawler\_config.yaml} określa parametry treningu PPO,
+natomiast katalog \\\texttt{Assets/results/} przechowuje wyniki, checkpointy,
+modele ONNX i pliki dziennika obu wykonanych treningów.
 
 \subsection{Środowisko}
 
-Należy opisać sposób implementacji środowiska, w szczególności funkcje inicjalizacji epizodu oraz wykonania kroku środowiska.
+Środowisko zostało zaimplementowane jako scena \texttt{SampleScene}
+z wykorzystaniem fizycznego komponentu \texttt{Rigidbody} oraz
+\texttt{ConfigurableJoint}. W scenie przypisane są cztery przeguby górne,
+cztery przeguby dolne i cztery detektory stóp. Stabilność jest określana
+na podstawie iloczynu skalarnego osi góry ciała i osi świata oraz wysokości
+korpusu nad wysokością podłoża.
+
+Metoda \texttt{Initialize()} zapisuje początkowe położenia i rotacje wszystkich
+części korpusu oraz konfiguruje napędy przegubów. Dla każdego stawu
+stosowane są parametry:
+\[
+spring=400,\quad damper=50,\quad maximumForce=1000.
+\]
+Metoda \texttt{OnEpisodeBegin()} resetuje prędkości sztywne korpusów,
+odtwarza początkową pozę i losowo umieszcza cel w kwadracie o promieniu
+8 jednostek wokół pozycji startowej. Odległość celu od robota jest zapamiętywana
+do obliczania nagrody za postęp. Aktualnie \texttt{raisedStartChance} wynosi
+0, więc początkowe podniesienie robota nie jest losowane.
+
+W \texttt{OnActionReceived()} wartość każdej z 12 ciągłych akcji z przedziału
+$[-1,1]$ jest liniowo odwzorowywana na zakres ograniczeń danego przegubu.
+Każdy z czterech przegubów górnych otrzymuje dwa sterowania -- dla osi X i Z,
+a każdy z czterech przegubów dolnych jedno sterowanie -- dla osi X.
+Po ustawieniu stawów wykonywane jest obliczenie nagrody.
+
+\texttt{CollectObservations()} tworzy wektor o rozmiarze 53. Zawiera on:
+\begin{itemize}
+    \item prędkość liniową i kątową korpusu -- po 3 wartości,
+    \item dwie wektorowe orientacje ciała i wartość pionowości -- 7 wartości,
+    \item lokalne położenie celu i jego odległość -- 4 wartości,
+    \item lokalne rotacje czterech przegubów górnych i czterech dolnych
+    jako kwaterniony -- 32 wartości,
+    \item stan kontaktu każdej z czterech stóp -- 4 wartości.
+\end{itemize}
+W sumie daje to wektor obserwacji o wymiarze 53. W scenie skonfigurowano
+również 12 ciągłych akcji i brak powtarzania warstw obserwacji
+(NumStackedVectorObservations: 1).
+
+Stan \texttt{FALLEN} i zakończenie epizodu następują, gdy iloczyn skalarny
+osi góry ciała i osi świata jest mniejszy niż aktywnie ustawiony próg
+\texttt{fallAngleThreshold} wynoszący 0.8. Maksymalna długość epizodu
+wynosi 10\,000 kroków. Kolekcja celu dodaje nagrodę, ale nie kończy epizodu;
+następnie skrypt losuje nową pozycję celu. W aktualnej konfiguracji sceny
+zbiór celu daje nagrodę 2.0, a nagroda za stabilne stanie wynosi 0.002,
+kara za brak stabilności -0.001, natomiast kara za upadek -1.0.
+
+Detekcja stóp działa przez \texttt{CrawlerFootTrigger.OnTriggerEnter()}
+i \texttt{OnTriggerExit()}. Kolizja z obiektem oznaczonym tagiem
+\texttt{Ground} zmienia flagę kontaktu jednej z czterech stóp.
 
 \subsection{Agent bazowy}
 
-Należy opisać agenta losowego, heurystycznego albo inny baseline wykorzystany do porównania z agentem uczącym się.
+W obecnym repozytorium nie zaimplementowano odrębnego agenta bazowego
+ani eksperymentu porównawczego z losową lub stałą polityką.
+Z tego względu nie można wiarygodnie podać wyników baseline'u.
+Proponowanym rozszerzeniem jest jedna z dwóch prostych referencji:
+losowy wektor 12 wartości z rozkładu jednostajnego na $[-1,1]$
+albo polityka heurystyczna utrzymująca wszystkie stawy na pozycjach
+zerowych i pomijająca kolizje. Obie wersje należy uruchomić w tej samej
+scenie i ocenić tymi samymi metrykami co model PPO.
 
 \subsection{Agent uczący się}
 
-Należy opisać zastosowany algorytm RL lub DRL, jego parametry oraz sposób implementacji. W przypadku Q-tab należy opisać reprezentację tablicy wartości. W przypadku DRL należy opisać wejścia modelu, wyjścia modelu, architekturę oraz sposób uczenia.
+Agent uczący się wykorzystuje PPO (Proximal Policy Optimization)
+z implementacji Unity ML-Agents. Po każdym kroku środowisko przekazuje
+modelowi wektor obserwacji 53, a sieć zwraca 12 ciągłych akcji.
+Sieć policyjna i krytyk uczą się za pomocą sygnału sumującego nagrody
+otrzymywane w epizodzie.
+
+W pierwszym treningu \texttt{CrawlerTraining1} zastosowano:
+\begin{itemize}
+    \item rozmiar paczki 128 i bufor 2048,
+    \item współczynnik uczenia $3\cdot10^{-4}$ ze linearnym harmonogramem,
+    \item $\beta=0.01$, $\epsilon=0.2$, $\lambda=0.95$ i 3 epoki,
+    \item sieć o 256 jednostkach w 3 warstwach ukrytych,
+    \item znormalizowane obserwacje,
+    \item gamma $\gamma=0.99$, siłę nagrody zewnętrznej 1.0,
+    \item horyzont czasowy 128 i częstotliwość podsumowań co 2000 kroków.
+\end{itemize}
+Konfiguracja wyznaczała maksymalnie 2\,000\,000 kroków treningu.
+Zapis \texttt{run\_logs/training\_status.json} pokazuje jednak,
+że proces zakończył się na 1\,023\,382 krokach i utworzył finalny model
+\texttt{CrawlerAgent.onnx}.
+
+Drugi trening \texttt{CrawlerTraining2} używał wariantu o mniejszym
+buforze i sieci:
+\begin{itemize}
+    \item rozmiar paczki 64 i bufor 1024,
+    \item współczynnik uczenia $3\cdot10^{-4}$,
+    \item $\beta=0.005$, $\epsilon=0.2$, $\lambda=0.95$ i 3 epoki,
+    \item sieć o 128 jednostkach w 3 warstwach ukrytych,
+    \item horyzont czasowy 64 i częstotliwość podsumowań co 2000 kroków.
+\end{itemize}
+Ten trening trwał 24\,320 kroków i także zakończył się zapisem modelu ONNX.
+Obydwa uruchomienia ustawiają \texttt{summary\_freq=2000},
+\texttt{checkpoint\_interval=500000} oraz jeden proces środowiskowy.
+
+W kodzie modelu nagroda składa się z nagrody za przybliżenie się do celu,
+niewielkiej nagrody za skierowanie przodu w stronę celu, postępu orientacji,
+postępu wysokości, liczby stóp na podłożu oraz nagród/kary za ustaloną
+pozycję. Zbiór celu dodaje nagrodę i przenosi punkt na nową losową pozycję.
+Upadek jest natychmiastowo kończony i karny.
 
 \section{Plan eksperymentów}
 
