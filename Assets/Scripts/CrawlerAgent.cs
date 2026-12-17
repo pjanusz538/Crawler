@@ -1,4 +1,3 @@
-
 using Unity.MLAgents;
 using Unity.MLAgents.Actuators;
 using Unity.MLAgents.Sensors;
@@ -6,9 +5,6 @@ using UnityEngine;
 
 public class CrawlerAgent : Agent
 {
-    [Header("Joint Test")]
-    public bool testJointMovement = false;
-
     [Header("Main Body")]
     public Rigidbody crawlerRigidbody;
 
@@ -24,8 +20,9 @@ public class CrawlerAgent : Agent
 
     [Header("Target")]
     public Transform target;
-    public float targetSpawnRange = 4f;
-    public float collectionDistance = 0.7f;
+    public float targetSpawnHeight = 0.5f;
+    public float targetClearanceRadius = 0.8f;
+    public int maxSpawnAttempts = 100;
 
     [Header("Episode Settings")]
     public int maxEpisodeSteps = 0;
@@ -34,41 +31,40 @@ public class CrawlerAgent : Agent
     [Header("Random Start Height")]
     [Range(0f, 1f)]
     public float raisedStartChance = 0.0f;
-
     public float minStartHeightOffset = 0.1f;
     public float maxStartHeightOffset = 0.3f;
 
     [Header("Standing Settings")]
     [Range(0.1f, 1.5f)]
     public float standingHeightMultiplier = 0.8f;
-
     public float standingTolerance = 0.15f;
 
     [Range(0f, 1f)]
     public float uprightDotThreshold = 0.75f;
 
     [Header("Rewards")]
-    public float collectionReward = 1.0f;
+    public float collectionReward = 5.0f;
     public float standingReward = 0.002f;
-    public float uprightReward = 0f;
-    public float feetReward = 0f;
+    public float uprightReward = 0.75f;
+    public float feetReward = 0.001f;
     public float movementReward = 0.01f;
-    public float fallPenalty = -1f;
-    public float inactivityPenalty = -0.0005f;
-
     public float targetProgressReward = 0.5f;
     public float targetFacingReward = 0.001f;
+
     private float previousTargetDistance;
     private float previousTargetFacingDot;
 
+    [Header("Penalties")]
+    public float fallPenalty = -1f;
+    public float inactivityPenalty = -0.0005f;
     public float minimumMovementSpeed = 0.1f;
-    public float collisionPenalty = -0.05f;
+    public float collisionPenalty = -1f;
+    public float obstacleProximityPenalty = -0.002f;
     public float collisionPenaltyCooldown = 0.5f;
 
-    private float lastCollisionPenaltyTime = -10f;
-
     [Header("Obstacle Detection")]
-    public float obstacleRayDistance = 3f;
+    public float obstacleDistanceThreshold = 1.5f;
+    public float obstacleRayDistance = 6f;
     public float obstacleRayHeight = 0.2f;
     public LayerMask obstacleLayers;
     public bool showObstacleRays = true;
@@ -79,11 +75,6 @@ public class CrawlerAgent : Agent
     [Header("Maze")]
     public Transform mazeCenter;
     public Vector2 mazeSize = new Vector2(20f, 20f);
-
-    [Header("Target Spawn")]
-    public float targetSpawnHeight = 0.5f;
-    public float targetClearanceRadius = 0.8f;
-    public int maxSpawnAttempts = 100;
 
     [Header("Debug Overlay")]
     public bool showDebugOverlay = true;
@@ -121,22 +112,37 @@ public class CrawlerAgent : Agent
     private GUIStyle overlayStyle;
     private GUIStyle titleStyle;
 
+    private float lastCollisionPenaltyTime = -999f;
+
     private void OnCollisionEnter(Collision collision)
     {
-        // Sprawdzamy, czy obiekt nale¿y do warstwy œcian.
         int layerMask = 1 << collision.gameObject.layer;
 
         if ((obstacleLayers.value & layerMask) == 0)
             return;
 
-        // Ograniczamy czêstotliwoœæ naliczania kary.
-        if (Time.time - lastCollisionPenaltyTime <
-            collisionPenaltyCooldown)
-            return;
+        if (Time.time - lastCollisionPenaltyTime >= collisionPenaltyCooldown)
+        {
+            lastCollisionPenaltyTime = Time.time;
+            AddReward(collisionPenalty);
+            lastEvent = "Wall collision";
+        }
+    }
+    private void CalculateObstaclePenalty()
+    {
+        for (int i = 0; i < ObstacleRayCount; i++)
+        {
+            float distance = obstacleDistances[i] *
+                             obstacleRayDistance;
 
-        AddReward(collisionPenalty);
+            if (distance < obstacleDistanceThreshold)
+            {
+                float danger = 1f -
+                    distance / obstacleDistanceThreshold;
 
-        lastCollisionPenaltyTime = Time.time;
+                AddReward(obstacleProximityPenalty * danger);
+            }
+        }
     }
     private void DetectObstacles()
     {
@@ -201,6 +207,12 @@ public class CrawlerAgent : Agent
 
     private Vector3 GetRandomTargetPosition()
     {
+        if (mazeCenter == null)
+        {
+            Debug.LogError("Maze Center is not assigned in CrawlerAgent.");
+            return target != null ? target.position : crawlerRigidbody.position;
+        }
+
         for (int i = 0; i < maxSpawnAttempts; i++)
         {
             float x = Random.Range(-mazeSize.x / 2f, mazeSize.x / 2f);
@@ -223,8 +235,8 @@ public class CrawlerAgent : Agent
                 return candidate;
         }
 
-        Debug.LogWarning("Nie znaleziono wolnego miejsca dla targetu.");
-        return target.position;
+        Debug.LogWarning("Nie znaleziono wolnego miejsca dla targetu. Pozostawiam poprzedni¹ pozycjê.");
+        return target != null ? target.position : mazeCenter.position;
     }
     private float GetTargetFacingDot()
     {
@@ -496,7 +508,6 @@ public class CrawlerAgent : Agent
 
     public override void OnEpisodeBegin()
     {
-        lastCollisionPenaltyTime = -10f;
         episodeCount++;
 
         agentState = "Running";
@@ -613,6 +624,7 @@ public class CrawlerAgent : Agent
             );
         }
 
+        // Aktualizujemy pomiary i przekazujemy je do sieci PPO.
         DetectObstacles();
 
         for (int i = 0; i < ObstacleRayCount; i++)
@@ -630,19 +642,6 @@ public class CrawlerAgent : Agent
         totalSteps++;
 
         var continuousActions = actions.ContinuousActions;
-
-        // Joint test mode.
-        if (testJointMovement)
-        {
-            if (UpperJoint.Length > 0)
-            {
-                UpperJoint[0].targetRotation =
-                    Quaternion.Euler(0f, 0f, 30f);
-            }
-
-            return;
-        }
-
         int index = 0;
 
         // Upper joints: X and Z.
@@ -707,7 +706,7 @@ public class CrawlerAgent : Agent
     }
 
     // =========================================
-    // REWARD SYSTEM - STANDING ONLY
+    // REWARD SYSTEM - STANDING, NAVIGATION AND OBSTACLE AVOIDANCE
     // =========================================
 
     [Header("Fall Detection")]
@@ -719,10 +718,10 @@ public class CrawlerAgent : Agent
 
     private void CalculateReward()
     {
-        float uprightDot = Vector3.Dot(BodyUp, WorldUp);
+        CalculateObstaclePenalty();
 
-        float bodyHeight =
-            crawlerRigidbody.position.y - groundHeight;
+        float uprightDot = Vector3.Dot(BodyUp, WorldUp);
+        float bodyHeight = crawlerRigidbody.position.y - groundHeight;
 
         int touchingFeet = GetTouchingFeetCount();
 
@@ -807,20 +806,14 @@ public class CrawlerAgent : Agent
             previousTargetDistance = currentTargetDistance;
         }
 
-        // Nagroda za poprawê orientacji.
-        float uprightProgress =
-            uprightDot - previousUprightDot;
+        float uprightProgress = uprightDot - previousUprightDot;
 
-        AddReward(uprightProgress * 0.05f);
+        AddReward(uprightProgress * uprightReward);
 
-        // Nagroda za podnoszenie korpusu.
-        float heightProgress =
-            bodyHeight - previousBodyHeight;
+        float heightProgress = bodyHeight - previousBodyHeight;
 
         AddReward(heightProgress * 0.1f);
-
-        // Niewielka nagroda za kontakt stóp z pod³o¿em.
-        AddReward(touchingFeet * 0.0005f);
+        AddReward(touchingFeet * feetReward);
 
         bool upright = uprightDot >= uprightDotThreshold;
 
@@ -854,9 +847,7 @@ public class CrawlerAgent : Agent
     public void CollectTarget()
     {
         AddReward(collectionReward);
-
         agentState = "Target collected";
-
         lastEvent = "Target collected! Reward +" +
                     collectionReward.ToString("F2");
 
@@ -864,6 +855,12 @@ public class CrawlerAgent : Agent
         if (target != null)
         {
             target.position = GetRandomTargetPosition();
+            Vector3 directionToNewTarget = Vector3.ProjectOnPlane(
+                target.position - crawlerRigidbody.position,
+                WorldUp
+            );
+            previousTargetDistance = directionToNewTarget.magnitude;
+            previousTargetFacingDot = GetTargetFacingDot();
         }
     }
 
@@ -919,7 +916,7 @@ public class CrawlerAgent : Agent
             tiltColor = Color.green;
 
         // Dopasowanie panelu do rozmiaru ekranu.
-        float panelWidth = Mathf.Min(420f, Screen.width - 30f);
+        float panelWidth = Mathf.Min(220f, Screen.width - 30f);
         float panelHeight = Screen.height - 30f;
 
         GUILayout.BeginArea(
@@ -986,8 +983,7 @@ public class CrawlerAgent : Agent
         GUI.color = Color.white;
 
         // Pasek przechylenia 0-180 stopni.
-        Rect barRect = GUILayoutUtility.GetRect(300, 22);
-
+        Rect barRect = GUILayoutUtility.GetRect(180, 22);
         GUI.Box(barRect, "");
 
         float normalizedTilt = Mathf.Clamp01(tiltAngle / 180f);
@@ -1002,49 +998,36 @@ public class CrawlerAgent : Agent
         GUI.color = tiltColor;
         GUI.DrawTexture(fillRect, Texture2D.whiteTexture);
         GUI.color = Color.white;
-
         GUILayout.Space(8);
-
         GUILayout.Label("=== STANDING ===", titleStyle);
-
         GUILayout.Label(
             "Body height: " + currentUpright.ToString("F2"),
             overlayStyle
         );
-
         GUILayout.Label(
             "Standing threshold: " +
             calculatedStandingHeight.ToString("F2"),
             overlayStyle
         );
-
         GUILayout.Label(
             "Feet touching ground: " +
             touchingFeet + " / " + feetOnGround.Length,
             overlayStyle
         );
-
         GUILayout.Space(8);
-
         GUILayout.Label("=== TRAINING ===", titleStyle);
-
         GUILayout.Label(
             "Distance to target: " +
             (distance >= 0 ? distance.ToString("F2") : "No target"),
             overlayStyle
         );
-
         GUILayout.Label(
             "Episode reward: " + reward.ToString("F3"),
             overlayStyle
         );
-
         GUILayout.Label("Last event: " + lastEvent, overlayStyle);
-
         GUILayout.EndVertical();
-
         GUILayout.EndScrollView();
-
         GUILayout.EndArea();
     }
 }
