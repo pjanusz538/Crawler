@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Unity.MLAgents;
 using Unity.MLAgents.Actuators;
 using Unity.MLAgents.Sensors;
@@ -6,7 +5,6 @@ using UnityEngine;
 
 public class CrawlerAgent : Agent
 {
-
     [Header("Main Body")]
     public Rigidbody crawlerRigidbody;
 
@@ -49,25 +47,15 @@ public class CrawlerAgent : Agent
     public float standingReward = 0.002f;
     public float uprightReward = 0.75f;
     public float feetReward = 0.001f;
-    public float movementReward = 0.01f;
-    public float targetProgressReward = 0.5f;
-    public float targetFacingReward = 0.001f;
-
-    private float previousTargetDistance;
-    private float previousTargetFacingDot;
 
     [Header("Penalties")]
     public float fallPenalty = -1f;
-    public float inactivityPenalty = -0.0005f;
-    public float minimumMovementSpeed = 0.1f;
     public float collisionPenalty = -1f;
-    public float obstacleProximityPenalty = -0.002f;
     public float collisionPenaltyCooldown = 0.5f;
 
     [Header("Obstacle Detection")]
-    public float obstacleDistanceThreshold = 1.5f;
     public float obstacleRayDistance = 6f;
-    public float obstacleRayHeight = 0.2f;
+    public float obstacleRayHeight = 0f;
     public LayerMask obstacleLayers;
     public bool showObstacleRays = true;
 
@@ -77,31 +65,7 @@ public class CrawlerAgent : Agent
     [Header("Maze")]
     public Transform mazeCenter;
     public Vector2 mazeSize = new Vector2(50f, 50f);
-
-    [Header("Pathfinding")]
-    public AStarPathfinding pathfinding;
-
-    [Header("Navigation")]
-    public float waypointReachDistance = 1.5f;
-
-    private List<Vector3> navigationPath = new List<Vector3>();
-    private int waypointIndex = 0;
-
-    private Vector3 CurrentNavigationTarget
-    {
-        get
-        {
-            if (navigationPath != null &&
-                waypointIndex < navigationPath.Count)
-            {
-                return navigationPath[waypointIndex];
-            }
-
-            return target != null
-                ? target.position
-                : crawlerRigidbody.position;
-        }
-    }
+    public MazeCheckpointManager checkpointManager;
 
     [Header("Debug Overlay")]
     public bool showDebugOverlay = true;
@@ -141,70 +105,6 @@ public class CrawlerAgent : Agent
 
     private float lastCollisionPenaltyTime = -999f;
 
-    [ContextMenu("Test AStar")]
-    private void GenerateNavigationPath()
-    {
-        navigationPath.Clear();
-        waypointIndex = 0;
-
-        if (pathfinding == null || target == null)
-        {
-            Debug.LogError("Brakuje Pathfinding lub Target!");
-            return;
-        }
-
-        navigationPath = pathfinding.FindPath(
-            crawlerRigidbody.position,
-            target.position
-        );
-
-        if (navigationPath == null || navigationPath.Count == 0)
-        {
-            Debug.LogWarning("A* nie znalaz³ trasy do targetu.");
-            navigationPath = new List<Vector3>();
-            return;
-        }
-
-        // Pierwszy punkt to zazwyczaj komórka startowa.
-        // Pomijamy go i kierujemy robota do nastêpnego waypointu.
-        waypointIndex = navigationPath.Count > 1 ? 1 : 0;
-
-        Debug.Log(
-            "Wygenerowano trasê. Liczba punktów: " +
-            navigationPath.Count
-        );
-    }
-
-    private void UpdateWaypointProgress()
-    {
-        if (navigationPath == null ||
-            navigationPath.Count == 0)
-            return;
-
-        while (waypointIndex < navigationPath.Count)
-        {
-            Vector3 direction = Vector3.ProjectOnPlane(
-                navigationPath[waypointIndex] - crawlerRigidbody.position,
-                WorldUp
-            );
-
-            if (direction.magnitude > waypointReachDistance)
-                break;
-
-            waypointIndex++;
-
-            // Reset pomiarów, aby zmiana waypointu
-            // nie powodowa³a sztucznej nagrody.
-            Vector3 newDirection = Vector3.ProjectOnPlane(
-                CurrentNavigationTarget - crawlerRigidbody.position,
-                WorldUp
-            );
-
-            previousTargetDistance = newDirection.magnitude;
-            previousTargetFacingDot = GetTargetFacingDot();
-        }
-    }
-
     private void OnCollisionEnter(Collision collision)
     {
         int layerMask = 1 << collision.gameObject.layer;
@@ -217,22 +117,6 @@ public class CrawlerAgent : Agent
             lastCollisionPenaltyTime = Time.time;
             AddReward(collisionPenalty);
             lastEvent = "Wall collision";
-        }
-    }
-    private void CalculateObstaclePenalty()
-    {
-        for (int i = 0; i < ObstacleRayCount; i++)
-        {
-            float distance = obstacleDistances[i] *
-                             obstacleRayDistance;
-
-            if (distance < obstacleDistanceThreshold)
-            {
-                float danger = 1f -
-                    distance / obstacleDistanceThreshold;
-
-                AddReward(obstacleProximityPenalty * danger);
-            }
         }
     }
     private void DetectObstacles()
@@ -328,27 +212,6 @@ public class CrawlerAgent : Agent
 
         Debug.LogWarning("Nie znaleziono wolnego miejsca dla targetu. Pozostawiam poprzedni¹ pozycjê.");
         return target != null ? target.position : mazeCenter.position;
-    }
-    private float GetTargetFacingDot()
-    {
-        Vector3 directionToTarget = Vector3.ProjectOnPlane(
-            CurrentNavigationTarget - crawlerRigidbody.position,
-            WorldUp
-        );
-
-        Vector3 forward = Vector3.ProjectOnPlane(
-            BodyForward,
-            WorldUp
-        );
-
-        if (directionToTarget.sqrMagnitude < 0.0001f ||
-            forward.sqrMagnitude < 0.0001f)
-            return 0f;
-
-        directionToTarget.Normalize();
-        forward.Normalize();
-
-        return Vector3.Dot(forward, directionToTarget);
     }
 
     // =========================================
@@ -594,6 +457,7 @@ public class CrawlerAgent : Agent
     // EPISODE RESET
     // =========================================
 
+
     public override void OnEpisodeBegin()
     {
         episodeCount++;
@@ -603,7 +467,6 @@ public class CrawlerAgent : Agent
 
         Vector3 spawnPosition = startPosition;
 
-        // Random vertical offset in world Y.
         if (Random.value < raisedStartChance)
         {
             float heightOffset = Random.Range(
@@ -614,29 +477,15 @@ public class CrawlerAgent : Agent
             spawnPosition += WorldUp * heightOffset;
         }
 
+        // Najpierw reset robota.
         ResetRobot(spawnPosition);
 
         previousUprightDot = Vector3.Dot(BodyUp, WorldUp);
 
-        previousBodyHeight =
-            crawlerRigidbody.position.y - groundHeight;
-
-        episodeStartHeight = spawnPosition.y;
-
         if (target != null)
         {
             target.position = GetRandomTargetPosition();
-
-            GenerateNavigationPath();
         }
-
-        Vector3 direction = Vector3.ProjectOnPlane(
-            CurrentNavigationTarget - crawlerRigidbody.position,
-            WorldUp
-        );
-
-        previousTargetDistance = direction.magnitude;
-        previousTargetFacingDot = GetTargetFacingDot();
 
         for (int i = 0; i < feetOnGround.Length; i++)
             feetOnGround[i] = false;
@@ -644,6 +493,18 @@ public class CrawlerAgent : Agent
         previousPosition = crawlerRigidbody.position;
 
         currentUpright = 0f;
+
+        // Losowanie checkpointów po resecie robota.
+        if (checkpointManager != null)
+        {
+            checkpointManager.ResetCheckpoints();
+        }
+        else
+        {
+            Debug.LogError(
+                "CrawlerAgent: CheckpointManager nie jest przypisany!"
+            );
+        }
     }
 
     // =========================================
@@ -682,7 +543,7 @@ public class CrawlerAgent : Agent
         {
             Vector3 localTarget =
                 crawlerRigidbody.transform.InverseTransformPoint(
-                    CurrentNavigationTarget
+                    target.position
                 );
 
             sensor.AddObservation(localTarget);
@@ -803,14 +664,12 @@ public class CrawlerAgent : Agent
 
     private void CalculateReward()
     {
-        CalculateObstaclePenalty();
-
         float uprightDot = Vector3.Dot(BodyUp, WorldUp);
         float bodyHeight = crawlerRigidbody.position.y - groundHeight;
 
         int touchingFeet = GetTouchingFeetCount();
 
-        // Zbyt du¿e przewrócenie.
+        // Wykrywanie upadku.
         if (uprightDot < fallAngleThreshold)
         {
             AddReward(fallPenalty);
@@ -822,94 +681,19 @@ public class CrawlerAgent : Agent
             return;
         }
 
-        // =========================================
-        // TARGET NAVIGATION REWARDS
-        // =========================================
-
-        if (target != null)
-        {
-            UpdateWaypointProgress();
-
-            Vector3 directionToTarget = Vector3.ProjectOnPlane(
-                CurrentNavigationTarget - crawlerRigidbody.position,
-                WorldUp
-            );
-
-            float currentTargetDistance = directionToTarget.magnitude;
-
-            if (currentTargetDistance > 0.001f)
-            {
-                directionToTarget.Normalize();
-
-                // 1. Nagroda za zmniejszanie odleg³oœci od celu.
-                float distanceProgress =
-                    previousTargetDistance - currentTargetDistance;
-
-                if (distanceProgress > 0f)
-                {
-                    AddReward(distanceProgress * targetProgressReward);
-                }
-
-                // Aktualne ustawienie przodu robota wzglêdem celu.
-                float facingDot = GetTargetFacingDot();
-
-                // Nagroda za poprawê kierunku ustawienia robota.
-                float facingProgress =
-                    facingDot - previousTargetFacingDot;
-
-                AddReward(facingProgress * targetFacingReward);
-
-                previousTargetFacingDot = facingDot;
-
-                // Prêdkoœæ robota na p³aszczyŸnie poziomej.
-                Vector3 horizontalVelocity = Vector3.ProjectOnPlane(
-                    crawlerRigidbody.linearVelocity,
-                    WorldUp
-                );
-
-                // Kierunek przodu robota na p³aszczyŸnie poziomej.
-                Vector3 forward = Vector3.ProjectOnPlane(
-                    BodyForward,
-                    WorldUp
-                ).normalized;
-
-                // Rzeczywista prêdkoœæ ruchu w kierunku przodu robota.
-                float forwardSpeed = Vector3.Dot(
-                    horizontalVelocity,
-                    forward
-                );
-
-                // Nagroda tylko za ruch do przodu,
-                // gdy robot jest skierowany w stronê celu.
-                float forwardMovementReward =
-                    Mathf.Max(0f, forwardSpeed) *
-                    Mathf.Max(0f, facingDot) *
-                    movementReward;
-
-                AddReward(forwardMovementReward);
-            }
-
-            previousTargetDistance = currentTargetDistance;
-        }
-
+        // Nagroda za poprawê orientacji cia³a.
         float uprightProgress = uprightDot - previousUprightDot;
-
         AddReward(uprightProgress * uprightReward);
-
-        float heightProgress = bodyHeight - previousBodyHeight;
-
-        AddReward(heightProgress * 0.1f);
-        AddReward(touchingFeet * feetReward);
 
         bool upright = uprightDot >= uprightDotThreshold;
 
         bool bodyRaised =
-            bodyHeight >=
-            calculatedStandingHeight - standingTolerance;
+            bodyHeight >= calculatedStandingHeight - standingTolerance;
 
         bool feetStable =
             touchingFeet >= minimumFeetOnGround;
 
+        // Ma³a nagroda za utrzymywanie stabilnej postawy.
         if (upright && bodyRaised && feetStable)
         {
             AddReward(standingReward);
@@ -917,19 +701,16 @@ public class CrawlerAgent : Agent
         }
         else
         {
-            AddReward(inactivityPenalty);
             agentState = "Trying to stand";
         }
 
         previousUprightDot = uprightDot;
-        previousBodyHeight = bodyHeight;
         currentUpright = bodyHeight;
     }
 
     // =========================================
     // TARGET COLLECTION
     // =========================================
-
     public void CollectTarget()
     {
         AddReward(collectionReward);
@@ -941,16 +722,6 @@ public class CrawlerAgent : Agent
         if (target != null)
         {
             target.position = GetRandomTargetPosition();
-
-            GenerateNavigationPath();
-
-            Vector3 direction = Vector3.ProjectOnPlane(
-                CurrentNavigationTarget - crawlerRigidbody.position,
-                WorldUp
-            );
-
-            previousTargetDistance = direction.magnitude;
-            previousTargetFacingDot = GetTargetFacingDot();
         }
     }
 
