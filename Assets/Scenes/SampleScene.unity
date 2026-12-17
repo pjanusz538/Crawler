@@ -6157,13 +6157,13 @@ MonoBehaviour:
   obstacleProximityPenalty: -0.002
   collisionPenaltyCooldown: 0.5
   obstacleDistanceThreshold: 2
-  obstacleRayDistance: 4
+  obstacleRayDistance: 10
   obstacleRayHeight: 0
   obstacleLayers:
     serializedVersion: 2
     m_Bits: 4096
   showObstacleRays: 1
-  mazeCenter: {fileID: 1458818141}
+  mazeCenter: {fileID: 432900699}
   mazeSize: {x: 40, y: 40}
   showDebugOverlay: 1
   fallAngleThreshold: 0.8
@@ -6945,7 +6945,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5199211617194053601, guid: b80d07d2cf97ead43bbac1697d76d4d6, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1
+      value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 5199211617194053601, guid: b80d07d2cf97ead43bbac1697d76d4d6, type: 3}
       propertyPath: m_LocalPosition.z
@@ -6981,7 +6981,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5199211617194053601, guid: b80d07d2cf97ead43bbac1697d76d4d6, type: 3}
       propertyPath: m_ConstrainProportionsScale
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6309843280192321860, guid: b80d07d2cf97ead43bbac1697d76d4d6, type: 3}
       propertyPath: m_Name

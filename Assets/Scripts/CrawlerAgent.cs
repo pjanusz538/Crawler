@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.MLAgents;
 using Unity.MLAgents.Actuators;
 using Unity.MLAgents.Sensors;
@@ -5,6 +6,7 @@ using UnityEngine;
 
 public class CrawlerAgent : Agent
 {
+
     [Header("Main Body")]
     public Rigidbody crawlerRigidbody;
 
@@ -21,7 +23,7 @@ public class CrawlerAgent : Agent
     [Header("Target")]
     public Transform target;
     public float targetSpawnHeight = 0.5f;
-    public float targetClearanceRadius = 0.8f;
+    public float targetClearanceRadius = 2f;
     public int maxSpawnAttempts = 100;
 
     [Header("Episode Settings")]
@@ -74,7 +76,32 @@ public class CrawlerAgent : Agent
 
     [Header("Maze")]
     public Transform mazeCenter;
-    public Vector2 mazeSize = new Vector2(20f, 20f);
+    public Vector2 mazeSize = new Vector2(50f, 50f);
+
+    [Header("Pathfinding")]
+    public AStarPathfinding pathfinding;
+
+    [Header("Navigation")]
+    public float waypointReachDistance = 1.5f;
+
+    private List<Vector3> navigationPath = new List<Vector3>();
+    private int waypointIndex = 0;
+
+    private Vector3 CurrentNavigationTarget
+    {
+        get
+        {
+            if (navigationPath != null &&
+                waypointIndex < navigationPath.Count)
+            {
+                return navigationPath[waypointIndex];
+            }
+
+            return target != null
+                ? target.position
+                : crawlerRigidbody.position;
+        }
+    }
 
     [Header("Debug Overlay")]
     public bool showDebugOverlay = true;
@@ -113,6 +140,70 @@ public class CrawlerAgent : Agent
     private GUIStyle titleStyle;
 
     private float lastCollisionPenaltyTime = -999f;
+
+    [ContextMenu("Test AStar")]
+    private void GenerateNavigationPath()
+    {
+        navigationPath.Clear();
+        waypointIndex = 0;
+
+        if (pathfinding == null || target == null)
+        {
+            Debug.LogError("Brakuje Pathfinding lub Target!");
+            return;
+        }
+
+        navigationPath = pathfinding.FindPath(
+            crawlerRigidbody.position,
+            target.position
+        );
+
+        if (navigationPath == null || navigationPath.Count == 0)
+        {
+            Debug.LogWarning("A* nie znalaz³ trasy do targetu.");
+            navigationPath = new List<Vector3>();
+            return;
+        }
+
+        // Pierwszy punkt to zazwyczaj komórka startowa.
+        // Pomijamy go i kierujemy robota do nastêpnego waypointu.
+        waypointIndex = navigationPath.Count > 1 ? 1 : 0;
+
+        Debug.Log(
+            "Wygenerowano trasê. Liczba punktów: " +
+            navigationPath.Count
+        );
+    }
+
+    private void UpdateWaypointProgress()
+    {
+        if (navigationPath == null ||
+            navigationPath.Count == 0)
+            return;
+
+        while (waypointIndex < navigationPath.Count)
+        {
+            Vector3 direction = Vector3.ProjectOnPlane(
+                navigationPath[waypointIndex] - crawlerRigidbody.position,
+                WorldUp
+            );
+
+            if (direction.magnitude > waypointReachDistance)
+                break;
+
+            waypointIndex++;
+
+            // Reset pomiarów, aby zmiana waypointu
+            // nie powodowa³a sztucznej nagrody.
+            Vector3 newDirection = Vector3.ProjectOnPlane(
+                CurrentNavigationTarget - crawlerRigidbody.position,
+                WorldUp
+            );
+
+            previousTargetDistance = newDirection.magnitude;
+            previousTargetFacingDot = GetTargetFacingDot();
+        }
+    }
 
     private void OnCollisionEnter(Collision collision)
     {
@@ -240,11 +331,8 @@ public class CrawlerAgent : Agent
     }
     private float GetTargetFacingDot()
     {
-        if (target == null)
-            return 0f;
-
         Vector3 directionToTarget = Vector3.ProjectOnPlane(
-            target.position - crawlerRigidbody.position,
+            CurrentNavigationTarget - crawlerRigidbody.position,
             WorldUp
         );
 
@@ -538,22 +626,18 @@ public class CrawlerAgent : Agent
         if (target != null)
         {
             target.position = GetRandomTargetPosition();
+
+            GenerateNavigationPath();
         }
 
-        if (target != null)
-        {
-            Vector3 direction = Vector3.ProjectOnPlane(
-                target.position - crawlerRigidbody.position,
-                WorldUp
-            );
+        Vector3 direction = Vector3.ProjectOnPlane(
+            CurrentNavigationTarget - crawlerRigidbody.position,
+            WorldUp
+        );
 
-            previousTargetDistance = direction.magnitude;
-        }
-        else
-        {
-            previousTargetDistance = 0f;
-        }
+        previousTargetDistance = direction.magnitude;
         previousTargetFacingDot = GetTargetFacingDot();
+
         for (int i = 0; i < feetOnGround.Length; i++)
             feetOnGround[i] = false;
 
@@ -593,11 +677,12 @@ public class CrawlerAgent : Agent
         sensor.AddObservation(uprightAlignment);
 
         // Target direction.
+        // Kierunek do aktualnego waypointu.
         if (target != null)
         {
             Vector3 localTarget =
                 crawlerRigidbody.transform.InverseTransformPoint(
-                    target.position
+                    CurrentNavigationTarget
                 );
 
             sensor.AddObservation(localTarget);
@@ -743,9 +828,10 @@ public class CrawlerAgent : Agent
 
         if (target != null)
         {
-            // Kierunek do celu na p³aszczyŸnie poziomej.
+            UpdateWaypointProgress();
+
             Vector3 directionToTarget = Vector3.ProjectOnPlane(
-                target.position - crawlerRigidbody.position,
+                CurrentNavigationTarget - crawlerRigidbody.position,
                 WorldUp
             );
 
@@ -847,19 +933,23 @@ public class CrawlerAgent : Agent
     public void CollectTarget()
     {
         AddReward(collectionReward);
+
         agentState = "Target collected";
         lastEvent = "Target collected! Reward +" +
                     collectionReward.ToString("F2");
 
-        // Losowanie nowej pozycji punktu bez koñczenia epizodu.
         if (target != null)
         {
             target.position = GetRandomTargetPosition();
-            Vector3 directionToNewTarget = Vector3.ProjectOnPlane(
-                target.position - crawlerRigidbody.position,
+
+            GenerateNavigationPath();
+
+            Vector3 direction = Vector3.ProjectOnPlane(
+                CurrentNavigationTarget - crawlerRigidbody.position,
                 WorldUp
             );
-            previousTargetDistance = directionToNewTarget.magnitude;
+
+            previousTargetDistance = direction.magnitude;
             previousTargetFacingDot = GetTargetFacingDot();
         }
     }
