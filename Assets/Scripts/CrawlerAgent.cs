@@ -28,7 +28,7 @@ public class CrawlerAgent : Agent
     public float collectionDistance = 0.7f;
 
     [Header("Episode Settings")]
-    public int maxEpisodeSteps = 10000;
+    public int maxEpisodeSteps = 0;
     public float fallHeight = 0.3f;
 
     [Header("Random Start Height")]
@@ -52,15 +52,38 @@ public class CrawlerAgent : Agent
     public float standingReward = 0.002f;
     public float uprightReward = 0f;
     public float feetReward = 0f;
-    public float movementReward = 0f;
+    public float movementReward = 0.01f;
     public float fallPenalty = -1f;
     public float inactivityPenalty = -0.0005f;
 
     public float targetProgressReward = 0.5f;
     public float targetFacingReward = 0.001f;
     private float previousTargetDistance;
+    private float previousTargetFacingDot;
 
     public float minimumMovementSpeed = 0.1f;
+    public float collisionPenalty = -0.05f;
+    public float collisionPenaltyCooldown = 0.5f;
+
+    private float lastCollisionPenaltyTime = -10f;
+
+    [Header("Obstacle Detection")]
+    public float obstacleRayDistance = 3f;
+    public float obstacleRayHeight = 0.2f;
+    public LayerMask obstacleLayers;
+    public bool showObstacleRays = true;
+
+    private const int ObstacleRayCount = 8;
+    private float[] obstacleDistances = new float[ObstacleRayCount];
+
+    [Header("Maze")]
+    public Transform mazeCenter;
+    public Vector2 mazeSize = new Vector2(20f, 20f);
+
+    [Header("Target Spawn")]
+    public float targetSpawnHeight = 0.5f;
+    public float targetClearanceRadius = 0.8f;
+    public int maxSpawnAttempts = 100;
 
     [Header("Debug Overlay")]
     public bool showDebugOverlay = true;
@@ -97,6 +120,136 @@ public class CrawlerAgent : Agent
 
     private GUIStyle overlayStyle;
     private GUIStyle titleStyle;
+
+    private void OnCollisionEnter(Collision collision)
+    {
+        // Sprawdzamy, czy obiekt nale¿y do warstwy œcian.
+        int layerMask = 1 << collision.gameObject.layer;
+
+        if ((obstacleLayers.value & layerMask) == 0)
+            return;
+
+        // Ograniczamy czêstotliwoœæ naliczania kary.
+        if (Time.time - lastCollisionPenaltyTime <
+            collisionPenaltyCooldown)
+            return;
+
+        AddReward(collisionPenalty);
+
+        lastCollisionPenaltyTime = Time.time;
+    }
+    private void DetectObstacles()
+    {
+        Vector3 origin = crawlerRigidbody.position
+            + WorldUp * obstacleRayHeight;
+
+        // Rzutujemy kierunek przodu robota na p³aszczyznê poziom¹.
+        Vector3 forward = Vector3.ProjectOnPlane(
+            BodyForward, WorldUp
+        ).normalized;
+
+        // Wyznaczamy kierunek boczny.
+        Vector3 right = Vector3.Cross(WorldUp, forward).normalized;
+
+        Vector3[] directions =
+        {
+        forward,
+        (forward + right).normalized,
+        right,
+        (-forward + right).normalized,
+        -forward,
+        (-forward - right).normalized,
+        -right,
+        (forward - right).normalized
+    };
+
+        for (int i = 0; i < ObstacleRayCount; i++)
+        {
+            if (Physics.Raycast(
+                origin,
+                directions[i],
+                out RaycastHit hit,
+                obstacleRayDistance,
+                obstacleLayers,
+                QueryTriggerInteraction.Ignore))
+            {
+                // 0 = œciana bardzo blisko, 1 = œciana daleko.
+                obstacleDistances[i] =
+                    Mathf.Clamp01(hit.distance / obstacleRayDistance);
+
+                if (showObstacleRays)
+                {
+                    Debug.DrawLine(origin, hit.point, Color.red);
+                }
+            }
+            else
+            {
+                // Brak przeszkody w zasiêgu promienia.
+                obstacleDistances[i] = 1f;
+
+                if (showObstacleRays)
+                {
+                    Debug.DrawRay(
+                        origin,
+                        directions[i] * obstacleRayDistance,
+                        Color.green
+                    );
+                }
+            }
+        }
+    }
+
+    private Vector3 GetRandomTargetPosition()
+    {
+        for (int i = 0; i < maxSpawnAttempts; i++)
+        {
+            float x = Random.Range(-mazeSize.x / 2f, mazeSize.x / 2f);
+            float z = Random.Range(-mazeSize.y / 2f, mazeSize.y / 2f);
+
+            Vector3 candidate = mazeCenter.position +
+                mazeCenter.right * x +
+                mazeCenter.forward * z;
+
+            candidate.y = mazeCenter.position.y + targetSpawnHeight;
+
+            bool blocked = Physics.CheckSphere(
+                candidate,
+                targetClearanceRadius,
+                obstacleLayers,
+                QueryTriggerInteraction.Ignore
+            );
+
+            if (!blocked)
+                return candidate;
+        }
+
+        Debug.LogWarning("Nie znaleziono wolnego miejsca dla targetu.");
+        return target.position;
+    }
+    private float GetTargetFacingDot()
+    {
+        if (target == null)
+            return 0f;
+
+        Vector3 directionToTarget = Vector3.ProjectOnPlane(
+            target.position - crawlerRigidbody.position,
+            WorldUp
+        );
+
+        Vector3 forward = Vector3.ProjectOnPlane(
+            BodyForward,
+            WorldUp
+        );
+
+        if (directionToTarget.sqrMagnitude < 0.0001f ||
+            forward.sqrMagnitude < 0.0001f)
+            return 0f;
+
+        directionToTarget.Normalize();
+        forward.Normalize();
+
+        return Vector3.Dot(forward, directionToTarget);
+    }
 
     // =========================================
     // ROBOT COORDINATE SYSTEM
@@ -343,6 +496,7 @@ public class CrawlerAgent : Agent
 
     public override void OnEpisodeBegin()
     {
+        lastCollisionPenaltyTime = -10f;
         episodeCount++;
 
         agentState = "Running";
@@ -372,17 +526,7 @@ public class CrawlerAgent : Agent
 
         if (target != null)
         {
-            Vector3 offset = new Vector3(
-                Random.Range(-targetSpawnRange, targetSpawnRange),
-                0f,
-                Random.Range(-targetSpawnRange, targetSpawnRange)
-            );
-
-            target.position = new Vector3(
-                spawnPosition.x + offset.x,
-                0.8f,
-                spawnPosition.z + offset.z
-            );
+            target.position = GetRandomTargetPosition();
         }
 
         if (target != null)
@@ -398,7 +542,7 @@ public class CrawlerAgent : Agent
         {
             previousTargetDistance = 0f;
         }
-
+        previousTargetFacingDot = GetTargetFacingDot();
         for (int i = 0; i < feetOnGround.Length; i++)
             feetOnGround[i] = false;
 
@@ -467,6 +611,13 @@ public class CrawlerAgent : Agent
             sensor.AddObservation(
                 feetOnGround[i] ? 1f : 0f
             );
+        }
+
+        DetectObstacles();
+
+        for (int i = 0; i < ObstacleRayCount; i++)
+        {
+            sensor.AddObservation(obstacleDistances[i]);
         }
     }
 
@@ -559,12 +710,9 @@ public class CrawlerAgent : Agent
     // REWARD SYSTEM - STANDING ONLY
     // =========================================
 
-
-
     [Header("Fall Detection")]
     [Range(0f, 1f)]
     public float fallAngleThreshold = -0.5f;
-
 
     private float previousUprightDot;
     private float previousBodyHeight;
@@ -617,15 +765,43 @@ public class CrawlerAgent : Agent
                     AddReward(distanceProgress * targetProgressReward);
                 }
 
-                // 2. Nagroda za skierowanie przodu robota w stronê celu.
-                float facingDot = Vector3.Dot(
-                    BodyForward.normalized,
-                    directionToTarget
+                // Aktualne ustawienie przodu robota wzglêdem celu.
+                float facingDot = GetTargetFacingDot();
+
+                // Nagroda za poprawê kierunku ustawienia robota.
+                float facingProgress =
+                    facingDot - previousTargetFacingDot;
+
+                AddReward(facingProgress * targetFacingReward);
+
+                previousTargetFacingDot = facingDot;
+
+                // Prêdkoœæ robota na p³aszczyŸnie poziomej.
+                Vector3 horizontalVelocity = Vector3.ProjectOnPlane(
+                    crawlerRigidbody.linearVelocity,
+                    WorldUp
                 );
 
-                float facingReward = Mathf.Max(0f, facingDot);
+                // Kierunek przodu robota na p³aszczyŸnie poziomej.
+                Vector3 forward = Vector3.ProjectOnPlane(
+                    BodyForward,
+                    WorldUp
+                ).normalized;
 
-                AddReward(facingReward * targetFacingReward);
+                // Rzeczywista prêdkoœæ ruchu w kierunku przodu robota.
+                float forwardSpeed = Vector3.Dot(
+                    horizontalVelocity,
+                    forward
+                );
+
+                // Nagroda tylko za ruch do przodu,
+                // gdy robot jest skierowany w stronê celu.
+                float forwardMovementReward =
+                    Mathf.Max(0f, forwardSpeed) *
+                    Mathf.Max(0f, facingDot) *
+                    movementReward;
+
+                AddReward(forwardMovementReward);
             }
 
             previousTargetDistance = currentTargetDistance;
@@ -671,7 +847,6 @@ public class CrawlerAgent : Agent
         currentUpright = bodyHeight;
     }
 
-
     // =========================================
     // TARGET COLLECTION
     // =========================================
@@ -688,17 +863,7 @@ public class CrawlerAgent : Agent
         // Losowanie nowej pozycji punktu bez koñczenia epizodu.
         if (target != null)
         {
-            Vector3 offset = new Vector3(
-                Random.Range(-targetSpawnRange, targetSpawnRange),
-                0f,
-                Random.Range(-targetSpawnRange, targetSpawnRange)
-            );
-
-            target.position = new Vector3(
-                crawlerRigidbody.position.x + offset.x,
-                0.8f,
-                crawlerRigidbody.position.z + offset.z
-            );
+            target.position = GetRandomTargetPosition();
         }
     }
 

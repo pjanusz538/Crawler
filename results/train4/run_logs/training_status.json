@@ -1,0 +1,38 @@
+{
+    "CrawlerAgent": {
+        "checkpoints": [
+            {
+                "steps": 68505,
+                "file_path": "results\\train4\\CrawlerAgent\\CrawlerAgent-68505.onnx",
+                "reward": null,
+                "creation_time": 1797454118.1335382,
+                "auxillary_file_paths": [
+                    "results\\train4\\CrawlerAgent\\CrawlerAgent-68505.pt"
+                ]
+            },
+            {
+                "steps": 204682,
+                "file_path": "results\\train4\\CrawlerAgent\\CrawlerAgent-204682.onnx",
+                "reward": 70.30969834327698,
+                "creation_time": 1797455450.7245333,
+                "auxillary_file_paths": [
+                    "results\\train4\\CrawlerAgent\\CrawlerAgent-204682.pt"
+                ]
+            }
+        ],
+        "final_checkpoint": {
+            "steps": 204682,
+            "file_path": "results\\train4\\CrawlerAgent.onnx",
+            "reward": 70.30969834327698,
+            "creation_time": 1797455450.7245333,
+            "auxillary_file_paths": [
+                "results\\train4\\CrawlerAgent\\CrawlerAgent-204682.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.1.0",
+        "torch_version": "2.8.0+cpu"
+    }
+}
