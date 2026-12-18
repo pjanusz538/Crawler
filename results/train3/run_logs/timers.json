@@ -1,0 +1,47 @@
+{
+    "name": "root",
+    "metadata": {
+        "timer_format_version": "0.1.0",
+        "start_time_seconds": "1797584533",
+        "python_version": "3.10.11 (tags/v3.10.11:7d4cc5a, Apr  5 2023, 00:38:17) [MSC v.1929 64 bit (AMD64)]",
+        "command_line_arguments": "E:\\Unity\\Crawler\\.venv\\lib\\site-packages\\mlagents\\trainers\\learn.py config.yaml --run-id=train3 --force",
+        "mlagents_version": "1.1.0",
+        "mlagents_envs_version": "1.1.0",
+        "communication_protocol_version": "1.5.0",
+        "pytorch_version": "2.8.0+cpu",
+        "numpy_version": "1.23.5",
+        "end_time_seconds": "1797584548"
+    },
+    "total": 14.936364000022877,
+    "count": 1,
+    "self": 0.004855700011830777,
+    "children": {
+        "run_training.setup": {
+            "total": 0.2352893000061158,
+            "count": 1,
+            "self": 0.2352893000061158
+        },
+        "TrainerController.start_learning": {
+            "total": 14.69621900000493,
+            "count": 1,
+            "self": 0.0004427999956533313,
+            "children": {
+                "TrainerController._reset_env": {
+                    "total": 14.695768000005046,
+                    "count": 1,
+                    "self": 14.695768000005046
+                },
+                "trainer_threads": {
+                    "total": 9.00006853044033e-07,
+                    "count": 1,
+                    "self": 9.00006853044033e-07
+                },
+                "TrainerController._save_models": {
+                    "total": 7.299997378140688e-06,
+                    "count": 1,
+                    "self": 7.299997378140688e-06
+                }
+            }
+        }
+    }
+}

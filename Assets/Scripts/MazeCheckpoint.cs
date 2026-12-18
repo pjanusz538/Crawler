@@ -22,7 +22,6 @@ public class MazeCheckpoint : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        // Sprawdzamy, czy collider nale¿y do warstwy Body.
         if ((bodyLayer.value & (1 << other.gameObject.layer)) == 0)
             return;
 

@@ -714,6 +714,14 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 432900699}
     - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
+      propertyPath: uprightReward
+      value: 0.001
+      objectReference: {fileID: 0}
+    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
+      propertyPath: standingReward
+      value: 0.001
+      objectReference: {fileID: 0}
+    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
       propertyPath: collectionReward
       value: 10
       objectReference: {fileID: 0}
@@ -721,6 +729,18 @@ PrefabInstance:
       propertyPath: checkpointManager
       value: 
       objectReference: {fileID: 1794921273}
+    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
+      propertyPath: targetProgressReward
+      value: 0.01
+      objectReference: {fileID: 0}
+    - target: {fileID: 5906327363505200157, guid: 24e70672382da624f936f560347ed379, type: 3}
+      propertyPath: m_Model
+      value: 
+      objectReference: {fileID: 5022602860645237092, guid: ac6e5d1b8291c594984ea586f4560270, type: 3}
+    - target: {fileID: 5906327363505200157, guid: 24e70672382da624f936f560347ed379, type: 3}
+      propertyPath: m_BehaviorType
+      value: 2
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

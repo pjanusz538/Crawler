@@ -42,12 +42,17 @@ public class CrawlerAgent : Agent
     [Range(0f, 1f)]
     public float uprightDotThreshold = 0.75f;
 
+    [Header("Energy System")]
+    public float maxEnergy = 100f;
+    public float currentEnergy;
+    public float energyDrainPerSecond = 1f;
+    public float energyDepletedPenalty = -1f;
+
     [Header("Rewards")]
     public float collectionReward = 10.0f;
-    public float standingReward = 0.002f;
-    public float uprightReward = 0.75f;
-    public float feetReward = 0.001f;
-    public float targetProgressReward = 0.03f;
+    public float standingReward = 0.001f;
+    public float uprightReward = 0.0005f;
+    public float targetProgressReward = 0.01f;
 
     private float previousTargetDistance;
 
@@ -460,9 +465,9 @@ public class CrawlerAgent : Agent
     // EPISODE RESET
     // =========================================
 
-
     public override void OnEpisodeBegin()
     {
+        currentEnergy = maxEnergy;
         episodeCount++;
 
         agentState = "Running";
@@ -480,7 +485,7 @@ public class CrawlerAgent : Agent
             spawnPosition += WorldUp * heightOffset;
         }
 
-        // Najpierw reset robota.
+
         ResetRobot(spawnPosition);
 
         previousUprightDot = Vector3.Dot(BodyUp, WorldUp);
@@ -502,7 +507,6 @@ public class CrawlerAgent : Agent
 
         currentUpright = 0f;
 
-        // Losowanie checkpointów po resecie robota.
         if (checkpointManager != null)
         {
             checkpointManager.ResetCheckpoints();
@@ -585,6 +589,9 @@ public class CrawlerAgent : Agent
         {
             sensor.AddObservation(obstacleDistances[i]);
         }
+        sensor.AddObservation(
+            maxEnergy > 0f ? currentEnergy / maxEnergy : 0f
+        );
     }
 
     // =========================================
@@ -621,6 +628,16 @@ public class CrawlerAgent : Agent
                 0f,
                 angleZ
             );
+        }
+        
+        // Drain energy over time.
+        currentEnergy -= energyDrainPerSecond * Time.deltaTime;
+        if (currentEnergy <= 0f)
+        {
+            currentEnergy = 0f;
+            AddReward(energyDepletedPenalty);
+            EndEpisode();
+            return;
         }
 
         // Lower joints: X.
@@ -677,7 +694,6 @@ public class CrawlerAgent : Agent
 
         int touchingFeet = GetTouchingFeetCount();
 
-        // Wykrywanie upadku.
         if (uprightDot < fallAngleThreshold)
         {
             AddReward(fallPenalty);
@@ -694,26 +710,16 @@ public class CrawlerAgent : Agent
             target.position
         );
 
-        float distanceChange =
-            previousTargetDistance - currentDistance;
-
+        float distanceChange = previousTargetDistance - currentDistance;
         AddReward(distanceChange * targetProgressReward);
-
         previousTargetDistance = currentDistance;
 
-        // Nagroda za poprawê orientacji cia³a.
         float uprightProgress = uprightDot - previousUprightDot;
         AddReward(uprightProgress * uprightReward);
 
         bool upright = uprightDot >= uprightDotThreshold;
-
-        bool bodyRaised =
-            bodyHeight >= calculatedStandingHeight - standingTolerance;
-
-        bool feetStable =
-            touchingFeet >= minimumFeetOnGround;
-
-        // Ma³a nagroda za utrzymywanie stabilnej postawy.
+        bool bodyRaised = bodyHeight >= calculatedStandingHeight - standingTolerance;
+        bool feetStable = touchingFeet >= minimumFeetOnGround;
         if (upright && bodyRaised && feetStable)
         {
             AddReward(standingReward);
@@ -734,10 +740,10 @@ public class CrawlerAgent : Agent
     public void CollectTarget()
     {
         AddReward(collectionReward);
+        currentEnergy = maxEnergy;
 
         agentState = "Target collected";
-        lastEvent = "Target collected! Reward +" +
-                    collectionReward.ToString("F2");
+        lastEvent = "Target collected! Energy restored.";
 
         if (target != null)
         {
@@ -837,6 +843,48 @@ public class CrawlerAgent : Agent
         );
 
         GUILayout.Label("State: " + agentState, overlayStyle);
+
+        GUILayout.Space(5);
+        GUILayout.Label("=== ENERGY ===", titleStyle);
+
+        float energyPercent = maxEnergy > 0f
+            ? Mathf.Clamp01(currentEnergy / maxEnergy)
+            : 0f;
+
+        GUILayout.Label(
+            "Energy: " + currentEnergy.ToString("F1") +
+            " / " + maxEnergy.ToString("F1") +
+            " (" + (energyPercent * 100f).ToString("F0") + "%)",
+            overlayStyle
+        );
+
+        // Kolor paska energii.
+        Color energyColor;
+
+        if (energyPercent > 0.6f)
+            energyColor = Color.green;
+        else if (energyPercent > 0.3f)
+            energyColor = Color.yellow;
+        else
+            energyColor = Color.red;
+
+        // Rysowanie paska.
+        Rect energyBar = GUILayoutUtility.GetRect(180, 18);
+
+        GUI.Box(energyBar, "");
+
+        Rect energyFill = new Rect(
+            energyBar.x + 2,
+            energyBar.y + 2,
+            (energyBar.width - 4) * energyPercent,
+            energyBar.height - 4
+        );
+
+        GUI.color = energyColor;
+        GUI.DrawTexture(energyFill, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+
+        GUILayout.Space(8);
 
         GUILayout.Space(5);
 
