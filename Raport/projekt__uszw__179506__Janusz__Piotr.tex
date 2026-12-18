@@ -30,76 +30,61 @@ Data oddania & Do uzupełnienia \\
 \section{Temat i cel projektu}
 
 \subsection{Opis problemu}
-%Należy krótko opisać problem rozwiązywany w~projekcie. 
-%Opis powinien być zrozumiały bez czytania kodu źródłowego.
-
-Projekt dotyczy sterowania wirtualnym robotem czworonożnym w środowisku 
-symulacyjnym Unity. Problem polega na odpowiednim
-koordynowaniu ruchów kończyn, aby robot mógł zachować równowagę
-i poruszać się w kontrolowany sposób.
+Projekt dotyczy sterowania czteronożnym robotem w środowisku symulacyjnym Unity.
+Problem polega na koordynowaniu ruchów ośmiu przegubów tak, aby robot utrzymywał
+równowagę, poruszał się po labiryncie i dotarł do losowo wyznaczanego celu.
+Środowisko zawiera ponadto ściany, system energii i punkty kontrolne.
 
 \subsection{Cel agenta}
-%Należy wyjaśnić, co agent ma osiągnąć oraz kiedy jego działanie można uznać za poprawne lub skuteczne.
-
-Celem agenta jest nauczenie robota samodzielnego wstawania,
-utrzymywania stabilnej pozycji oraz przemieszczania się
-do wyznaczonego celu. Sukces oznacza zdolność do wykonywania
-tych zadań bez utraty równowagi i przewrócenia się.
+Celem agenta jest nauczenie robota utrzymywania pozycji stojącej oraz przemieszczania
+się w kierunku celu. Działanie można uznać za skuteczne, gdy agent przez dłuższy czas
+utrzymuje pionową orientację korpusu, zwiększa odległość pokonaną w kierunku celu,
+omija ściany i nie wyczerpuje energii. Po zebraniu celu jego pozycja jest losowo
+zmieniana, co umożliwia kontynuację epizodu.
 
 \subsection{Uzasadnienie zastosowania uczenia się ze wzmocnieniem}
-%Należy wyjaśnić, dlaczego problem można rozpatrywać jako problem uczenia się ze wzmocnieniem. W szczególności należy wskazać:
-%\begin{itemize}
-%    \item jakie decyzje są podejmowane sekwencyjnie,
-%    \item w jaki sposób decyzje wpływają na przyszły stan środowiska,
-%    \item dlaczego istotny jest wynik długoterminowy, a nie tylko natychmiastowa nagroda,
-%    \item dlaczego zastosowanie agenta uczącego się jest uzasadnione.
-%\end{itemize}
-
-Agent podejmuje sekwencyjne decyzje dotyczące ruchu stawów robota. 
-Każdy ruch wpływa na jego położenie, równowagę i możliwości wykonania 
-kolejnych działań. Istotne jest osiągnięcie długoterminowego celu, 
-ponieważ pojedynczy ruch nie zawsze prowadzi do poprawnego poruszania się. 
-Uczenie ze wzmocnieniem pozwala agentowi samodzielnie nauczyć się skutecznego 
-sterowania poprzez interakcję ze środowiskiem i otrzymywane nagrody lub kary.
+Agent podejmuje sekwencyjne decyzje dotyczące 12 ciągłych sterowań przegubami.
+Każde działanie wpływa na położenie i prędkość korpusu oraz możliwość utrzymania
+równowagi w kolejnych krokach. Wynik długoterminowy zależy więc od wielu ruchów,
+a nie tylko od natychmiastowej odległości od celu. Uczenie ze wzmocnieniem umożliwia
+samodzielne wyznaczenie strategii sterowania na podstawie nagród i interakcji z fizyką
+symulacji, bez ręcznego definiowania pełnego wzorca ruchu.
 
 \section{Formalizacja problemu RL/MDP}
 
 \subsection{Agent i środowisko}
-%Należy opisać agenta, środowisko oraz sposób ich interakcji. Warto wskazać, co dzieje się w jednym kroku epizodu.
+Agentem jest wirtualny robot \texttt{CrawlerAgent} sterowany algorytmem PPO
+Unity ML-Agents. Środowisko to scena fizyczna w Unity z robotem, płaskim podłożem,
+labiryntem ścian, celem oraz checkpointami. W scenie rozmieszczono 24 instancje agenta,
+które równolegle zbierają doświadczenia.
 
-Agentem jest wirtualny robot czworonożny sterowany za pomocą
-algorytmu PPO. Środowiskiem jest symulacja fizyczna
-przygotowana w silniku Unity, zawierająca robota, podłoże
-oraz wyznaczony cel.
-
-W każdym kroku agent otrzymuje obserwacje opisujące aktualny
-stan robota i położenie celu. Na ich podstawie wybiera akcje
-sterujące przegubami kończyn. Następnie środowisko wykonuje
-symulację fizyczną, aktualizuje położenie robota i oblicza
-nagrodę za podjęte działanie.
+W jednym kroku epizodu agent otrzymuje wektor obserwacji, wybiera 12 ciągłych akcji,
+ustawia docelowe kąty przegubów i zużywa energię. Następnie Unity wykonuje krok fizyki,
+aktualizuje położenie robota i cel oraz oblicza nagrodę lub karę.
 
 \subsection{Stan lub obserwacja}
-
-Agent nie obserwuje pełnego stanu środowiska, lecz otrzymuje
-zestaw obserwacji opisujących robota i jego otoczenie.
-Obejmują one prędkość liniową i kątową, orientację ciała,
-położenie celu względem robota, aktualne obroty przegubów
-oraz informację o kontakcie stóp z podłożem.
+Agent nie obserwuje pełnego stanu środowiska, lecz otrzymuje wektor o wymiarze 38.
+Składa się on z danych o własnym ruchu i orientacji, celu, przegubach, kontaktach stóp,
+przeszkodach oraz energii.
 
 \begin{center}
 \begin{tabular}{p{0.30\textwidth}p{0.60\textwidth}}
 \toprule
 Składowa stanu/obserwacji & Znaczenie \\
 \midrule
-Prędkość liniowa i kątowa & Informuje o ruchu i obrocie robota. \\
+Prędkość liniowa i kątowa & 6 wartości opisujących ruch i obrót w układzie agenta. \\
 \midrule
-Orientacja ciała & Określa ustawienie robota i jego odchylenie od pionu. \\
+Orientacja ciała & Wektor orientacji korpusu -- 3 wartości. \\
 \midrule
-Położenie celu & Określa kierunek i odległość do celu względem robota. \\
+Położenie celu & Lokalny wektor celu i odległość -- 4 wartości. \\
 \midrule
-Obroty przegubów & Opisują aktualne ustawienie kończyn robota. \\
+Obroty przegubów & 8 wartości górnych i 4 wartości dolnych przegubów. \\
 \midrule
-Kontakt stóp z podłożem & Informuje, które stopy mają kontakt z podłożem. \\
+Kontakt stóp z podłożem & 4 wartości binarne dla detektorów stóp. \\
+\midrule
+Odległości do przeszkód & 8 znormalizowanych pomiarów promieni wokół ciała. \\
+\midrule
+Poziom energii & Jedna wartość z przedziału $[0,1]$. \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -126,85 +111,62 @@ Wartość akcji & Wartość z przedziału $[-1,1]$, przeliczana na zakres kątó
 \end{tabular}
 \end{center}
 
-Wszystkie opisane akcje są dostępne w każdym kroku sterowania. Ograniczenia fizyczne środowiska 
-oraz symulacja w Unity zapewniają, że robot nie może wykonać niemożliwych ruchów np. obrót kończyn 
-do wnętrza ciała czy przenikanie przez części ciała.
+Wszystkie 12 akcji jest dostępnych w każdym kroku sterowania.
+Ograniczenia fizyczne i limitujący napęd stawów zapobiegają przekroczeniu
+zakresów ruchu skonfigurowanych dla przegubów.
 
 \subsection{Funkcja nagrody}
 
-Funkcja nagrody służy do oceny działań agenta. Nagrody dodatnie
-przyznawane są za zbliżanie się do celu, poprawę orientacji
-i wysokości ciała oraz kontakt stóp z podłożem. Dodatkowa
-nagroda jest przyznawana za utrzymanie stabilnej pozycji.
-
-Przyjęta funkcja nagrody ma postać:
+Aktualna funkcja nagrody sumuje nagrody za postęp i ruch, nagrodę lub karę za wydarzenia
+oraz małą nagrodę za stan stojący:
 
 \begin{equation}
 \begin{aligned}
-r_t ={}&
-0.5 \max(0, d_{t-1}-d_t) \\
-&+ 0.001 \max(0, \mathbf{f}\cdot\mathbf{g}) \\
-&+ 0.05(u_t-u_{t-1}) \\
-&+ 0.1(h_t-h_{t-1}) \\
-&+ 0.0005 n_t \\
-&+ r_{\mathrm{stabilność}}
+r_t ={}& 0.01(d_{t-1}-d_t)
+\\&+0.01\,v_{\mathrm{forward}}\Delta t
+\\&+r_{\mathrm{standing}}
+\\&+r_{\mathrm{event}}
 \end{aligned}
 \end{equation}
 
 gdzie:
 \begin{itemize}
     \item $d_t$ oznacza odległość robota od celu,
-    \item $\mathbf{f}$ oznacza kierunek przodu robota,
-    \item $\mathbf{g}$ oznacza kierunek do celu,
-    \item $u_t$ oznacza miarę pionowej orientacji robota,
-    \item $h_t$ oznacza wysokość ciała robota,
-    \item $n_t$ oznacza liczbę stóp mających kontakt z podłożem.
+    \item $v_{\mathrm{forward}}$ oznacza dodatnią prędkość poziomą w kierunku przodu,
+    \item $r_{\mathrm{standing}}=0.001$, gdy robot jest pionowy i osiąga próg wysokości,
+    \item $r_{\mathrm{event}}$ zawiera +5 za zebranie celu, -1 za kolizję ze ścianą,
+          -2 za upadek i -3 za wyczerpanie energii.
 \end{itemize}
 
-Nagroda za stabilność wynosi $0.002$, gdy robot jest odpowiednio
-wyprostowany, osiąga wymaganą wysokość i utrzymuje kontakt
-z podłożem wymaganą liczbą stóp. W przeciwnym przypadku
-agent otrzymuje karę $-0.0005$.
-
-Za osiągnięcie celu przyznawana jest nagroda $1.0$, natomiast
-za przewrócenie się robota przyznawana jest kara $-1.0$.
-
-Wartości współczynników określają znaczenie poszczególnych
-składowych nagrody i pozwalają różnicować ich wpływ na proces
-uczenia.
-
-Dokładne wartości i dodatkowe kary/nagrody mogą ulec zmianie w trakcie 
-eksperymentów w celu optymalizacji procesu uczenia i rozbudowy funkcji nagrody.
+Pozycja stojąca jest realizowana przez iloczyn skalarny orientacji ciała i pionu
+co najmniej $0.65$ oraz wysokość korpusu przekraczającą próg
+$0.8 h_{\mathrm{body}}-0.15$. Kolizja jest ograniczana 0.5-sekundowym czasem odnowienia,
+aby nie naliczała kary wielokrotnie przy jednym kontakcie.
 
 \subsection{Warunki zakończenia epizodu}
+Epizod kończy się po upadku robota, czyli po spadku iloczynu skalarnego orientacji
+ciała i osi świata poniżej progu \texttt{fallAngleThreshold}. W kodzie pole ma
+domyślną wartość $-0.5$ i może zostać nadpisane w prefabach sceny.
+Epizod kończy się także po całkowitym wyczerpaniu energii.
 
-Epizod zostaje zakończony w przypadku przewrócenia robota,
-czyli przekroczenia ustalonego progu odchylenia od pionu.
-W takiej sytuacji agent otrzymuje karę $-1.0$.
-Epizod kończy się również po osiągnięciu limitu
-10\,000 kroków symulacji.
-
-Osiągnięcie celu nie powoduje zakończenia epizodu.
-Agent otrzymuje za to nagrodę dodatnią, a cel zostaje
-wylosowany ponownie w innym miejscu.
+Zebranie celu nie kończy epizodu. Agent otrzymuje nagrodę +5, energia zostaje
+uzupełniona do maksimum 45, a pozycje checkpointów i cel są resetowane.
+Skrypt agenta nie ustawia dodatniej wartości \texttt{maxEpisodeSteps}, więc limit
+liczby kroków nie jest jawnie określony w jego kodzie.
 
 \subsection{Założenia i ograniczenia środowiska}
+Środowisko przygotowano w Unity z wykorzystaniem symulacji fizycznej.
+Robot porusza się po płaskim podłożu, a ruch jest ograniczony konfiguracją
+\texttt{Rigidbody} i zakresami obrotów \texttt{ConfigurableJoint}.
 
-Środowisko projektu zostało przygotowane w silniku Unity
-z wykorzystaniem symulacji fizycznej. Robot porusza się
-po płaskim podłożu, a jego ruch jest ograniczony do
-możliwości fizycznych modelu oraz zakresów obrotu przegubów.
+Agent otrzymuje osiem promieni wykrywających ściany do odległości 6 jednostek,
+lokalną pozycję celu oraz stan stóp i energii. Nie obserwuje pełnej mapy labiryntu
+ani nie zna pozycji wszystkich przeszkód. Środowisko nie zawiera nierównego terenu
+ani zmiennych warunków otoczenia.
 
-Środowisko nie uwzględnia obecnie nierówności terenu,
-przeszkód ani zmiennych warunków otoczenia. Agent nie posiada
-również dodatkowych czujników pozwalających wykrywać
-przeszkody lub analizować ukształtowanie podłoża.
-
-Ograniczeniem jest także uproszczony model fizyczny robota,
-który może nie odwzorowywać w pełni zachowania rzeczywistej
-konstrukcji. W przyszłości planowane jest rozszerzenie
-środowiska o nierówny teren oraz mechanizmy wykrywania
-i omijania przeszkód.
+Ograniczeniem jest uproszczony model stóp i korpusu oraz losowe zmiany pozycji celu.
+Obecna funkcja nagrody nie zawiera osobnej nagrody za liczbę stóp na podłożu,
+więc stabilność musi wynikać pośrednio z orientacji, wysokości i energii.
 
 \section{Implementacja}
 
@@ -213,48 +175,44 @@ i omijania przeszkód.
 \begin{verbatim}
 Crawler/
 |-- Assets/
-|   |-- Scenes/
-|   |   `-- SampleScene.unity
-|   |-- Scripts/
-|   |   |-- CrawlerAgent.cs
-|   |   |-- CrawlerFootTrigger.cs
-|   |   |-- TargetPickup.cs
-|   |   |-- CameraFollow.cs
-|   |   `-- JointTest.cs
-|   |-- crawler_config.yaml
-|   `-- results/
-|       |-- CrawlerTraining1/
-|       `-- CrawlerTraining2/
+|   |-- Agents/CrawlerAgent.onnx
+|   |-- Map/AgentScene.prefab
+|   |-- Models/Agent.prefab
+|   |-- Scenes/SampleScene.unity
+|   `-- Scripts/
+|       |-- CrawlerAgent.cs
+|       |-- CrawlerFootTrigger.cs
+|       |-- TargetPickup.cs
+|       |-- MazeCheckpoint.cs
+|       `-- MazeCheckpointManager.cs
 |-- Packages/
 |-- ProjectSettings/
 |-- Raport/
-|   `-- szablon_raportu.tex
-|-- Assembly-CSharp.csproj
-`-- Crawler.sln
+|-- results/multi/
+|-- config.yaml
+|-- mlagents_setup.bat
+|-- train.bat
+`-- requirements-lock.txt
 \end{verbatim}
 
-\texttt{Assets/Scenes/SampleScene.unity} zawiera model robota, podłoże,
-punkt celu oraz skonfigurowany komponent \texttt{CrawlerAgent}.
-\\Logika agenta znajduje się głównie w 
-\texttt{Assets/Scripts/CrawlerAgent.cs}.
-\\Skrypty \texttt{CrawlerFootTrigger.cs} i \texttt{TargetPickup.cs}
-przekazują do agenta odpowiednio informacje o kontakcie stóp i zbieraniu celu.
-\\\texttt{crawler\_config.yaml} określa parametry treningu PPO,
-natomiast katalog \\\texttt{Assets/results/} przechowuje wyniki, checkpointy,
-modele ONNX i pliki dziennika obu wykonanych treningów.
+\texttt{Assets/Scenes/SampleScene.unity} zawiera scenę treningową i 24 kopie
+\texttt{AgentScene}. Główna logika znajduje się w \texttt{Assets/Scripts/CrawlerAgent.cs}.
+Skrypty \texttt{CrawlerFootTrigger.cs} i \texttt{TargetPickup.cs} przekazują informacje
+o stawach stóp i zbieraniu celu, natomiast klasy \texttt{MazeCheckpoint} i
+\texttt{MazeCheckpointManager} zarządzają punktami kontrolnymi.
+\texttt{config.yaml} określa parametry PPO, a \texttt{results/multi/} przechowuje
+modele, checkpointy i dzienniki treningu.
 
 \subsection{Środowisko}
+Środowisko zaimplementowano jako scenę \texttt{SampleScene}
+z fizycznym komponentem \texttt{Rigidbody} i 8 przegubami \texttt{ConfigurableJoint}.
+W scenie przypisano cztery przeguby górne, cztery dolne i cztery detektory stóp.
+Agent działa w labiryncie o wymiarach $50\times50$, a dodatkowym mechanizmem
+jest energia z ograniczeniami czasowymi.
 
-Środowisko zostało zaimplementowane jako scena \texttt{SampleScene}
-z wykorzystaniem fizycznego komponentu \texttt{Rigidbody} oraz
-\texttt{ConfigurableJoint}. W scenie przypisane są cztery przeguby górne,
-cztery przeguby dolne i cztery detektory stóp. Stabilność jest określana
-na podstawie iloczynu skalarnego osi góry ciała i osi świata oraz wysokości
-korpusu nad wysokością podłoża.
-
-Metoda \texttt{Initialize()} zapisuje początkowe położenia i rotacje wszystkich
-części korpusu oraz konfiguruje napędy przegubów. Dla każdego stawu
-stosowane są parametry:
+Metoda \texttt{Initialize()} zapisuje początkowe położenia i rotacje korpusu
+oraz wszystkich części potomnych, a następnie konfiguruje napędy przegubów.
+Dla każdego stawu stosowane są parametry:
 \[
 spring=400,\quad damper=50,\quad maximumForce=1000.
 \]
@@ -270,16 +228,18 @@ Każdy z czterech przegubów górnych otrzymuje dwa sterowania -- dla osi X i Z,
 a każdy z czterech przegubów dolnych jedno sterowanie -- dla osi X.
 Po ustawieniu stawów wykonywane jest obliczenie nagrody.
 
-\texttt{CollectObservations()} tworzy wektor o rozmiarze 53. Zawiera on:
+\texttt{CollectObservations()} tworzy wektor o rozmiarze 38. Zawiera on:
 \begin{itemize}
     \item prędkość liniową i kątową korpusu -- po 3 wartości,
     \item dwie wektorowe orientacje ciała i wartość pionowości -- 7 wartości,
     \item lokalne położenie celu i jego odległość -- 4 wartości,
     \item lokalne rotacje czterech przegubów górnych i czterech dolnych
-    jako kwaterniony -- 32 wartości,
+    jako 2 dla górnych i 1 dla dolnych -- 12 wartości,
+    \item odległości do przeszkód w ośmiu kierunkach -- 8 wartości,
+    \item poziom energii -- 1 wartość,
     \item stan kontaktu każdej z czterech stóp -- 4 wartości.
 \end{itemize}
-W sumie daje to wektor obserwacji o wymiarze 53. W scenie skonfigurowano
+W sumie daje to wektor obserwacji o wymiarze 38. W scenie skonfigurowano
 również 12 ciągłych akcji i brak powtarzania warstw obserwacji
 (NumStackedVectorObservations: 1).
 
@@ -297,57 +257,69 @@ i \texttt{OnTriggerExit()}. Kolizja z obiektem oznaczonym tagiem
 
 \subsection{Agent bazowy}
 
-W obecnym repozytorium nie zaimplementowano odrębnego agenta bazowego
-ani eksperymentu porównawczego z losową lub stałą polityką.
-Z tego względu nie można wiarygodnie podać wyników baseline'u.
-Proponowanym rozszerzeniem jest jedna z dwóch prostych referencji:
-losowy wektor 12 wartości z rozkładu jednostajnego na $[-1,1]$
-albo polityka heurystyczna utrzymująca wszystkie stawy na pozycjach
-zerowych i pomijająca kolizje. Obie wersje należy uruchomić w tej samej
-scenie i ocenić tymi samymi metrykami co model PPO.
+Jako punkt odniesienia (baseline) dla agenta uczącego się zaprojektowano prostego
+agenta heurystycznego (wspomaganego odniesieniem do polityki losowej), który
+wyznacza 12 ciągłych akcji w zakresie $[-1,1]$ bez uczenia ze wzmocnieniem.
+Celem baseline'u jest weryfikacja, czy sama geometria robota, napędy
+\texttt{ConfigurableJoint} oraz funkcja nagrody pozwalają na utrzymanie pozycji
+i losowe/przybliżone przemieszczanie się w środowisku, oraz wyznaczenie
+bazowych wartości metryk (średni zwrot, skuteczność dotarcia do celu, średnia
+długość epizodu, liczba upadków i wyczerpań energii).
+
+W wariancie heurystycznym sterowanie opiera się na prostych regułach nadpisujących
+wybrane składowe wektora akcji (np. w metodzie \texttt{Heuristic(in ActionBuffers)}
+klasy \texttt{CrawlerAgent}):
+\begin{itemize}
+    \item \textbf{Przeguby górne i dolne:} przyjmują ustalone lub wolno oscylujące
+    wartości bazowe w przedziale $[-1,1]$, co pozwala utrzymać wstępne podparcie
+    korpusu bez wyuczonych sekwencji kroku,
+    \item \textbf{Reakcja na cel i przeszkody:} znak składowej skrętu/pochylenia
+    może być dobierany na podstawie lokalnego kierunku celu lub najkrótszego
+    promienia wykrywającego przeszkody, bez estymacji wartości długoterminowej.
+\end{itemize}
+
+Agent bazowy korzysta z tego samego środowiska, limitów stawów, systemu energii
+oraz warunków zakończenia epizodu co agent PPO. Dzięki temu porównanie jest
+uczciwe — różnica wyników wynika ze zdolności uczenia się i planowania
+sekwencji ruchów, a nie z odmiennej fizyki czy uproszczonych reguł świata.
 
 \subsection{Agent uczący się}
 
-Agent uczący się wykorzystuje PPO (Proximal Policy Optimization)
-z implementacji Unity ML-Agents. Po każdym kroku środowisko przekazuje
-modelowi wektor obserwacji 53, a sieć zwraca 12 ciągłych akcji.
-Sieć policyjna i krytyk uczą się za pomocą sygnału sumującego nagrody
-otrzymywane w epizodzie.
+Do trenowania polityki sterowania robotem \texttt{CrawlerAgent} zastosowano
+algorytm \textbf{PPO} (\textit{Proximal Policy Optimization}) z pakietu
+Unity ML-Agents, skonfigurowany w pliku \texttt{config.yaml}. Algorytm działa
+w trybie ciągłej przestrzeni akcji i uczy się na podstawie nagród zewnętrznych
+(\textit{extrinsic}) zbieranych równolegle przez 24 instancje środowiska.
 
-W pierwszym treningu \texttt{CrawlerTraining1} zastosowano:
+\paragraph{Wejścia, wyjścia i architektura sieci.}
+Sieć neuronowa przyjmuje na wejściu wektor obserwacji o wymiarze 38 (z włączoną
+normalizacją wejść \texttt{normalize: true}, bez stosowania historii klatek,
+\texttt{NumStackedVectorObservations: 1}). Część ukryta składa się z
+\texttt{num\_layers: 3} warstw o rozmiarze \texttt{hidden\_units: 256} neuronów.
+Wyjściem aktora jest wektor 12 ciągłych wartości z zakresu $[-1,1]$, które w
+metodzie \texttt{OnActionReceived()} są odwzorowywane liniowo (\texttt{MapToRange})
+na dopuszczalne zakresy kątowe 4 przegubów górnych (osie X i Z) oraz 4 przegubów
+dolnych (oś X).
+
+\paragraph{Hiperparametry i przebieg uczenia.}
+W pliku \texttt{config.yaml} przyjęto następujące ustawienia treningu:
 \begin{itemize}
-    \item rozmiar paczki 128 i bufor 2048,
-    \item współczynnik uczenia $3\cdot10^{-4}$ ze linearnym harmonogramem,
-    \item $\beta=0.01$, $\epsilon=0.2$, $\lambda=0.95$ i 3 epoki,
-    \item sieć o 256 jednostkach w 3 warstwach ukrytych,
-    \item znormalizowane obserwacje,
-    \item gamma $\gamma=0.99$, siłę nagrody zewnętrznej 1.0,
-    \item horyzont czasowy 128 i częstotliwość podsumowań co 2000 kroków.
+    \item \texttt{batch\_size: 1024}, \texttt{buffer\_size: 16384},
+    \texttt{time\_horizon: 128}, \texttt{num\_epoch: 3},
+    \item \texttt{learning\_rate: 3e-4} z harmonogramem \texttt{learning\_rate\_schedule: linear},
+    \item \texttt{beta: 0.01} (współczynnik entropii wspierający eksplorację),
+    \item \texttt{epsilon: 0.2} (parametr przycinania ilorazu polityk w PPO),
+    \item \texttt{lambd: 0.95} (współczynnik GAE),
+    \item dyskonto nagrody zewnętrznej \texttt{gamma: 0.99} oraz \texttt{strength: 1.0},
+    \item łączny budżet kroków \texttt{max\_steps: 2000000}, zapis checkpointów co
+    \texttt{200000} kroków (\texttt{keep\_checkpoints: 10}) oraz logowanie podsumowań
+    co \texttt{5000} kroków.
 \end{itemize}
-Konfiguracja wyznaczała maksymalnie 2\,000\,000 kroków treningu.
-Zapis \texttt{run\_logs/training\_status.json} pokazuje jednak,
-że proces zakończył się na 1\,023\,382 krokach i utworzył finalny model
-\texttt{CrawlerAgent.onnx}.
 
-Drugi trening \texttt{CrawlerTraining2} używał wariantu o mniejszym
-buforze i sieci:
-\begin{itemize}
-    \item rozmiar paczki 64 i bufor 1024,
-    \item współczynnik uczenia $3\cdot10^{-4}$,
-    \item $\beta=0.005$, $\epsilon=0.2$, $\lambda=0.95$ i 3 epoki,
-    \item sieć o 128 jednostkach w 3 warstwach ukrytych,
-    \item horyzont czasowy 64 i częstotliwość podsumowań co 2000 kroków.
-\end{itemize}
-Ten trening trwał 24\,320 kroków i także zakończył się zapisem modelu ONNX.
-Obydwa uruchomienia ustawiają \texttt{summary\_freq=2000},
-\texttt{checkpoint\_interval=500000} oraz jeden proces środowiskowy.
-
-W kodzie modelu nagroda składa się z nagrody za przybliżenie się do celu,
-niewielkiej nagrody za skierowanie przodu w stronę celu, postępu orientacji,
-postępu wysokości, liczby stóp na podłożu oraz nagród/kary za ustaloną
-pozycję. Zbiór celu dodaje nagrodę i przenosi punkt na nową losową pozycję.
-Upadek jest natychmiastowo kończony i karny.
-
+Podczas uczenia agent zbiera trajektorie w buforze, estymuje przewagę oraz
+aktualizuje parametry sieci aktora i krytyka zgodnie z celem PPO. Po zakończeniu
+treningu wyeksportowany model \texttt{CrawlerAgent.onnx} może być uruchamiany
+w trybie inferencji bez aktualizacji wag.
 \section{Plan eksperymentów}
 
 Należy opisać eksperymenty zaplanowane w celu oceny działania agenta.

@@ -16,6 +16,8 @@
 \contentsline {subsection}{\numberline {4.2}Środowisko}{5}{subsection.4.2}%
 \contentsline {subsection}{\numberline {4.3}Agent bazowy}{6}{subsection.4.3}%
 \contentsline {subsection}{\numberline {4.4}Agent uczący się}{6}{subsection.4.4}%
+\contentsline {paragraph}{Wejścia, wyjścia i architektura sieci.}{6}{section*.2}%
+\contentsline {paragraph}{Hiperparametry i przebieg uczenia.}{7}{section*.3}%
 \contentsline {section}{\numberline {5}Plan eksperymentów}{7}{section.5}%
 \contentsline {section}{\numberline {6}Wyniki}{8}{section.6}%
 \contentsline {section}{\numberline {7}Analiza i wnioski}{8}{section.7}%
