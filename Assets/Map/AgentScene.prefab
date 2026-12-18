@@ -433,84 +433,24 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 9135287417665594738}
     - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
-      propertyPath: maxEnergy
-      value: 45
-      objectReference: {fileID: 0}
-    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
-      propertyPath: feetReward
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
       propertyPath: mazeCenter
       value: 
       objectReference: {fileID: 5904504167185133547}
     - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
-      propertyPath: fallPenalty
-      value: -2
-      objectReference: {fileID: 0}
-    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
-      propertyPath: forwardReward
-      value: 0.01
-      objectReference: {fileID: 0}
-    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
-      propertyPath: uprightReward
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
-      propertyPath: standingReward
-      value: 0.001
-      objectReference: {fileID: 0}
-    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
-      propertyPath: collectionReward
-      value: 5
-      objectReference: {fileID: 0}
-    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
-      propertyPath: collisionPenalty
-      value: -1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
       propertyPath: checkpointManager
       value: 
       objectReference: {fileID: 232518100607637234}
-    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
-      propertyPath: minimumFeetOnGround
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
-      propertyPath: obstacleRayDistance
-      value: 6
-      objectReference: {fileID: 0}
-    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
-      propertyPath: uprightDotThreshold
-      value: 0.65
-      objectReference: {fileID: 0}
-    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
-      propertyPath: targetProgressReward
-      value: 0.01
-      objectReference: {fileID: 0}
-    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
-      propertyPath: energyDepletedPenalty
-      value: -3
-      objectReference: {fileID: 0}
-    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
-      propertyPath: targetClearanceRadius
-      value: 3
-      objectReference: {fileID: 0}
-    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
-      propertyPath: collisionPenaltyCooldown
-      value: 0.5
-      objectReference: {fileID: 0}
     - target: {fileID: 5906327363505200157, guid: 24e70672382da624f936f560347ed379, type: 3}
       propertyPath: m_Model
       value: 
       objectReference: {fileID: 5022602860645237092, guid: edb527a21761b444389e7c831d35a1d0, type: 3}
     - target: {fileID: 5906327363505200157, guid: 24e70672382da624f936f560347ed379, type: 3}
       propertyPath: m_BehaviorType
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5906327363505200157, guid: 24e70672382da624f936f560347ed379, type: 3}
       propertyPath: m_BrainParameters.VectorObservationSize
-      value: 38
+      value: 39
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

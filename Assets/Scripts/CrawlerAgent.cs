@@ -44,14 +44,14 @@ public class CrawlerAgent : Agent
     [Header("Rewards")]
     public float collectionReward = 5.0f;
     public float standingReward = 0.001f;
-    public float targetProgressReward = 0.01f;
+    public float targetProgressReward = 0.1f;
     public float forwardReward = 0.01f;
 
     private float previousTargetDistance;
 
     [Header("Penalties")]
     public float fallPenalty = -2f;
-    public float collisionPenalty = -1f;
+    public float collisionPenalty = -0.5f;
     public float collisionPenaltyCooldown = 0.5f;
 
     [Header("Obstacle Detection")]
@@ -208,7 +208,21 @@ public class CrawlerAgent : Agent
             );
 
             if (!blocked)
+            {
+                if (checkpointManager != null)
+                {
+                    float pathDistance =
+                        checkpointManager.GetMazeDistance(
+                            crawlerRigidbody.position,
+                            candidate
+                        );
+
+                    if (float.IsInfinity(pathDistance))
+                        continue;
+                }
+
                 return candidate;
+            }
         }
 
         Debug.LogWarning("Nie znaleziono wolnego miejsca dla targetu. Pozostawiam poprzedni¹ pozycjê.");
@@ -229,6 +243,26 @@ public class CrawlerAgent : Agent
     // Local -X of the body is robot-forward.
     private Vector3 BodyForward =>
         -crawlerRigidbody.transform.right;
+
+    private float GetTargetPathDistance()
+    {
+        if (target == null)
+            return float.PositiveInfinity;
+
+        if (checkpointManager != null)
+        {
+            return checkpointManager.GetMazeDistance(
+                crawlerRigidbody.position,
+                target.position
+            );
+        }
+
+        // Awaryjnie zwyk³a odleg³oœæ, jeœli manager nie jest przypisany.
+        return Vector3.ProjectOnPlane(
+            target.position - crawlerRigidbody.position,
+            Vector3.up
+        ).magnitude;
+    }
 
     // =========================================
     // JOINT CONFIGURATION
@@ -476,10 +510,7 @@ public class CrawlerAgent : Agent
             target.position = GetRandomTargetPosition();
         }
 
-        previousTargetDistance = Vector3.Distance(
-            crawlerRigidbody.position,
-            target.position
-        );
+        previousTargetDistance = GetTargetPathDistance();
 
         for (int i = 0; i < feetOnGround.Length; i++)
             feetOnGround[i] = false;
@@ -533,10 +564,13 @@ public class CrawlerAgent : Agent
 
             sensor.AddObservation(localTarget);
             sensor.AddObservation(localTarget.magnitude);
+            sensor.AddObservation(GetTargetPathDistance());
+            //Debug.Log("Target local position: " + localTarget + " | Distance: " + localTarget.magnitude + " | Path Distance: " + GetTargetPathDistance());
         }
         else
         {
             sensor.AddObservation(Vector3.zero);
+            sensor.AddObservation(0f);
             sensor.AddObservation(0f);
         }
 
@@ -675,9 +709,9 @@ public class CrawlerAgent : Agent
         float bodyHeight = crawlerRigidbody.position.y - groundHeight;
 
         Vector3 horizontalVelocity = Vector3.ProjectOnPlane(
-    crawlerRigidbody.linearVelocity,
-    WorldUp
-);
+            crawlerRigidbody.linearVelocity,
+            WorldUp
+        );
 
         Vector3 forwardFlat = Vector3.ProjectOnPlane(
             BodyForward,
@@ -727,14 +761,19 @@ public class CrawlerAgent : Agent
             return;
         }
 
-        float currentDistance = Vector3.Distance(
-            crawlerRigidbody.position,
-            target.position
-        );
+        // Postêp w labiryncie obliczany przez BFS.
+        float currentDistance = GetTargetPathDistance();
 
-        float distanceChange = previousTargetDistance - currentDistance;
-        AddReward(distanceChange * targetProgressReward);
-        previousTargetDistance = currentDistance;
+        if (!float.IsInfinity(currentDistance) &&
+            !float.IsNaN(currentDistance))
+        {
+            float distanceChange =
+                previousTargetDistance - currentDistance;
+
+            AddReward(distanceChange * targetProgressReward);
+
+            previousTargetDistance = currentDistance;
+        }
 
         bool upright = uprightDot >= uprightDotThreshold;
         bool bodyRaised = bodyHeight >= calculatedStandingHeight - standingTolerance;
@@ -764,16 +803,14 @@ public class CrawlerAgent : Agent
         agentState = "Target collected";
         lastEvent = "Target collected! Energy restored.";
 
-        checkpointManager.ResetCheckpoints();
-        
+        if (checkpointManager != null)
+            checkpointManager.ResetCheckpoints();
+
         if (target != null)
         {
             target.position = GetRandomTargetPosition();
 
-            previousTargetDistance = Vector3.Distance(
-                crawlerRigidbody.position,
-                target.position
-            );
+            previousTargetDistance = GetTargetPathDistance();
         }
     }
 

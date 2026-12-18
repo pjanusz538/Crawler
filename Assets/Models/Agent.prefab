@@ -2364,26 +2364,25 @@ MonoBehaviour:
   - {fileID: 8498090975834628918}
   - {fileID: 2148388064717339975}
   - {fileID: 427929063619053091}
-  minimumFeetOnGround: 3
   target: {fileID: 0}
   targetSpawnHeight: 0.5
-  targetClearanceRadius: 1
+  targetClearanceRadius: 3
   maxSpawnAttempts: 100
   maxEpisodeSteps: 0
   fallHeight: 0.3
-  raisedStartChance: 0
-  minStartHeightOffset: 0.1
-  maxStartHeightOffset: 0.3
   standingHeightMultiplier: 0.8
   standingTolerance: 0.15
-  uprightDotThreshold: 0.75
+  uprightDotThreshold: 0.65
+  maxEnergy: 45
+  currentEnergy: 0
+  energyDrainPerSecond: 1
+  energyDepletedPenalty: -3
   collectionReward: 5
-  standingReward: 0.002
-  uprightReward: 0.75
-  feetReward: 0.001
-  targetProgressReward: 0.02
-  fallPenalty: -1
-  collisionPenalty: -1
+  standingReward: 0.001
+  targetProgressReward: 0.01
+  forwardReward: 0.01
+  fallPenalty: -2
+  collisionPenalty: -0.5
   collisionPenaltyCooldown: 0.5
   obstacleRayDistance: 6
   obstacleRayHeight: 0
