@@ -33,7 +33,7 @@ public class CrawlerAgent : Agent
     public float standingTolerance = 0.15f;
 
     [Range(0f, 1f)]
-    public float uprightDotThreshold = 0.75f;
+    public float uprightDotThreshold = 0.65f;
 
     [Header("Energy System")]
     public float maxEnergy = 45f;
@@ -522,16 +522,8 @@ public class CrawlerAgent : Agent
 
         // Robot orientation.
         sensor.AddObservation(BodyUp);
-        sensor.AddObservation(BodyForward);
-
-        // How upright is the body?
-        float uprightAlignment =
-            Vector3.Dot(BodyUp, WorldUp);
-
-        sensor.AddObservation(uprightAlignment);
 
         // Target direction.
-        // Kierunek do aktualnego waypointu.
         if (target != null)
         {
             Vector3 localTarget =
@@ -548,12 +540,21 @@ public class CrawlerAgent : Agent
             sensor.AddObservation(0f);
         }
 
-        // Joint rotations.
+        // Upper joints – X and Z rotation.
         foreach (ConfigurableJoint joint in UpperJoint)
-            sensor.AddObservation(joint.transform.localRotation);
+        {
+            Vector3 angles = joint.transform.localEulerAngles;
 
+            sensor.AddObservation(Mathf.DeltaAngle(0f, angles.x) / 180f);
+            sensor.AddObservation(Mathf.DeltaAngle(0f, angles.z) / 180f);
+        }
+
+        // Lower joints – X rotation only.
         foreach (ConfigurableJoint joint in LowerJoint)
-            sensor.AddObservation(joint.transform.localRotation);
+        {
+            Vector3 angles = joint.transform.localEulerAngles;
+            sensor.AddObservation(Mathf.DeltaAngle(0f, angles.x) / 180f);
+        }
 
         // Foot contacts.
         for (int i = 0; i < feetOnGround.Length; i++)

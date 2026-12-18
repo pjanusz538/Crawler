@@ -58,7 +58,7 @@ MonoBehaviour:
   checkpointRadius: 1.25
   checkpointReward: 0
   checkpointsPerEpisode: 0
-  checkpointEnergyGain: 15
+  checkpointEnergyGain: 30
   restoreFullEnergy: 0
 --- !u!1 &6738060594098343847
 GameObject:
@@ -481,6 +481,10 @@ PrefabInstance:
       value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
+      propertyPath: uprightDotThreshold
+      value: 0.65
+      objectReference: {fileID: 0}
+    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
       propertyPath: targetProgressReward
       value: 0.01
       objectReference: {fileID: 0}
@@ -499,14 +503,14 @@ PrefabInstance:
     - target: {fileID: 5906327363505200157, guid: 24e70672382da624f936f560347ed379, type: 3}
       propertyPath: m_Model
       value: 
-      objectReference: {fileID: 5022602860645237092, guid: 7b2339d819cd0914c9b988fb72ce16ab, type: 3}
+      objectReference: {fileID: 5022602860645237092, guid: edb527a21761b444389e7c831d35a1d0, type: 3}
     - target: {fileID: 5906327363505200157, guid: 24e70672382da624f936f560347ed379, type: 3}
       propertyPath: m_BehaviorType
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5906327363505200157, guid: 24e70672382da624f936f560347ed379, type: 3}
       propertyPath: m_BrainParameters.VectorObservationSize
-      value: 62
+      value: 38
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

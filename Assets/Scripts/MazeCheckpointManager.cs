@@ -19,14 +19,14 @@ public class MazeCheckpointManager : MonoBehaviour
 
     [Header("Checkpoint Settings")]
     public float checkpointHeight = 0.5f;
-    public float checkpointRadius = 1.5f;
-    public float checkpointReward = 0.001f;
+    public float checkpointRadius = 1.25f;
+    public float checkpointReward = 0f;
 
     public int checkpointsPerEpisode = 0;
 
     [Header("Checkpoint Energy")]
-    public float checkpointEnergyGain = 15f;
-    public bool restoreFullEnergy = false;
+    public float checkpointEnergyGain = 30f;
+    public bool restoreFullEnergy = true;
 
     private readonly List<MazeCheckpoint> checkpoints =
         new List<MazeCheckpoint>();

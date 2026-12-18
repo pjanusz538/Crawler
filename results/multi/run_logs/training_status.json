@@ -2,103 +2,103 @@
     "CrawlerAgent": {
         "checkpoints": [
             {
-                "steps": 99993,
-                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-99993.onnx",
-                "reward": -1.8398551339084663,
-                "creation_time": 1797600995.8320699,
+                "steps": 399929,
+                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-399929.onnx",
+                "reward": -0.37567719459533694,
+                "creation_time": 1797603052.2910864,
                 "auxillary_file_paths": [
-                    "results\\multi\\CrawlerAgent\\CrawlerAgent-99993.pt"
+                    "results\\multi\\CrawlerAgent\\CrawlerAgent-399929.pt"
                 ]
             },
             {
-                "steps": 199972,
-                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-199972.onnx",
-                "reward": -1.326128058573779,
-                "creation_time": 1797601146.3425093,
+                "steps": 599904,
+                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-599904.onnx",
+                "reward": -0.21889827468178488,
+                "creation_time": 1797603279.4788926,
                 "auxillary_file_paths": [
-                    "results\\multi\\CrawlerAgent\\CrawlerAgent-199972.pt"
+                    "results\\multi\\CrawlerAgent\\CrawlerAgent-599904.pt"
                 ]
             },
             {
-                "steps": 299910,
-                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-299910.onnx",
-                "reward": -0.5915224684609307,
-                "creation_time": 1797601279.4586437,
+                "steps": 799951,
+                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-799951.onnx",
+                "reward": 0.1960501103866391,
+                "creation_time": 1797603506.5369148,
                 "auxillary_file_paths": [
-                    "results\\multi\\CrawlerAgent\\CrawlerAgent-299910.pt"
+                    "results\\multi\\CrawlerAgent\\CrawlerAgent-799951.pt"
                 ]
             },
             {
-                "steps": 399880,
-                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-399880.onnx",
-                "reward": -0.44917012494185876,
-                "creation_time": 1797601409.066618,
+                "steps": 999872,
+                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-999872.onnx",
+                "reward": 0.03359280824661255,
+                "creation_time": 1797603765.4487894,
                 "auxillary_file_paths": [
-                    "results\\multi\\CrawlerAgent\\CrawlerAgent-399880.pt"
+                    "results\\multi\\CrawlerAgent\\CrawlerAgent-999872.pt"
                 ]
             },
             {
-                "steps": 499890,
-                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-499890.onnx",
-                "reward": 0.0406993157935865,
-                "creation_time": 1797601538.9029677,
+                "steps": 1199898,
+                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-1199898.onnx",
+                "reward": 0.053686752383198054,
+                "creation_time": 1797603991.6770012,
                 "auxillary_file_paths": [
-                    "results\\multi\\CrawlerAgent\\CrawlerAgent-499890.pt"
+                    "results\\multi\\CrawlerAgent\\CrawlerAgent-1199898.pt"
                 ]
             },
             {
-                "steps": 599937,
-                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-599937.onnx",
-                "reward": -0.0754977489511172,
-                "creation_time": 1797601668.3448024,
+                "steps": 1399917,
+                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-1399917.onnx",
+                "reward": 0.2682988792657852,
+                "creation_time": 1797604221.8415275,
                 "auxillary_file_paths": [
-                    "results\\multi\\CrawlerAgent\\CrawlerAgent-599937.pt"
+                    "results\\multi\\CrawlerAgent\\CrawlerAgent-1399917.pt"
                 ]
             },
             {
-                "steps": 699984,
-                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-699984.onnx",
-                "reward": -0.014664646906730456,
-                "creation_time": 1797601797.7647731,
+                "steps": 1599958,
+                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-1599958.onnx",
+                "reward": 1.5607911944389343,
+                "creation_time": 1797604447.090988,
                 "auxillary_file_paths": [
-                    "results\\multi\\CrawlerAgent\\CrawlerAgent-699984.pt"
+                    "results\\multi\\CrawlerAgent\\CrawlerAgent-1599958.pt"
                 ]
             },
             {
-                "steps": 799887,
-                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-799887.onnx",
-                "reward": -0.14063936887785447,
-                "creation_time": 1797601934.0932302,
+                "steps": 1799906,
+                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-1799906.onnx",
+                "reward": 0.594957560300827,
+                "creation_time": 1797604671.5496333,
                 "auxillary_file_paths": [
-                    "results\\multi\\CrawlerAgent\\CrawlerAgent-799887.pt"
+                    "results\\multi\\CrawlerAgent\\CrawlerAgent-1799906.pt"
                 ]
             },
             {
-                "steps": 899878,
-                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-899878.onnx",
-                "reward": 0.5177226986022706,
-                "creation_time": 1797602066.9193847,
+                "steps": 1999959,
+                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-1999959.onnx",
+                "reward": 1.006872711643096,
+                "creation_time": 1797604895.4221814,
                 "auxillary_file_paths": [
-                    "results\\multi\\CrawlerAgent\\CrawlerAgent-899878.pt"
+                    "results\\multi\\CrawlerAgent\\CrawlerAgent-1999959.pt"
                 ]
             },
             {
-                "steps": 991915,
-                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-991915.onnx",
-                "reward": 0.46595651453191583,
-                "creation_time": 1797602202.9018252,
+                "steps": 2000003,
+                "file_path": "results\\multi\\CrawlerAgent\\CrawlerAgent-2000003.onnx",
+                "reward": 0.9786547087132931,
+                "creation_time": 1797604895.467843,
                 "auxillary_file_paths": [
-                    "results\\multi\\CrawlerAgent\\CrawlerAgent-991915.pt"
+                    "results\\multi\\CrawlerAgent\\CrawlerAgent-2000003.pt"
                 ]
             }
         ],
         "final_checkpoint": {
-            "steps": 991915,
+            "steps": 2000003,
             "file_path": "results\\multi\\CrawlerAgent.onnx",
-            "reward": 0.46595651453191583,
-            "creation_time": 1797602202.9018252,
+            "reward": 0.9786547087132931,
+            "creation_time": 1797604895.467843,
             "auxillary_file_paths": [
-                "results\\multi\\CrawlerAgent\\CrawlerAgent-991915.pt"
+                "results\\multi\\CrawlerAgent\\CrawlerAgent-2000003.pt"
             ]
         }
     },
