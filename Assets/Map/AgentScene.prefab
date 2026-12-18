@@ -56,7 +56,7 @@ MonoBehaviour:
   detectionRadius: 0.2
   checkpointHeight: 0.5
   checkpointRadius: 1.25
-  checkpointReward: 0.001
+  checkpointReward: 0
   checkpointsPerEpisode: 0
   checkpointEnergyGain: 15
   restoreFullEnergy: 0
