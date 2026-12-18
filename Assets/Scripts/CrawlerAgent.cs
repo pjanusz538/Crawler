@@ -68,26 +68,6 @@ public class CrawlerAgent : Agent
     public Vector2 mazeSize = new Vector2(50f, 50f);
     public MazeCheckpointManager checkpointManager;
 
-    [Header("Heuristic Controller")]
-    public bool useHeuristic = true;
-
-    [Range(0.1f, 5f)]
-    public float gaitFrequency = 1.5f;
-
-    [Range(0f, 1f)]
-    public float gaitAmplitude = 0.5f;
-
-    [Range(0f, 1f)]
-    public float steeringStrength = 0.7f;
-
-    [Range(0f, 1f)]
-    public float obstacleAvoidanceStrength = 0.8f;
-
-    [Range(0f, 1f)]
-    public float minimumGaitAmplitude = 0.15f;
-
-    private float gaitPhase;
-
     [Header("Debug Overlay")]
     public bool showDebugOverlay = true;
 
@@ -1043,156 +1023,30 @@ public class CrawlerAgent : Agent
         GUILayout.EndArea();
     }
 
+    public float standingUpperX = 0.3f;
+    public float standingLowerX = -0.8f;
+    public float standingUpperZ = 0.65f;
+
     public override void Heuristic(in ActionBuffers actionsOut)
     {
         var actions = actionsOut.ContinuousActions;
 
         int index = 0;
 
-        // =====================================
-        // 1. KIERUNEK DO CELU
-        // =====================================
-
-        Vector3 targetDirection = Vector3.zero;
-
-        if (target != null)
-        {
-            targetDirection = Vector3.ProjectOnPlane(
-                target.position - crawlerRigidbody.position,
-                WorldUp
-            ).normalized;
-        }
-
-        Vector3 forward = Vector3.ProjectOnPlane(
-            BodyForward,
-            WorldUp
-        ).normalized;
-
-        Vector3 right = Vector3.Cross(
-            WorldUp,
-            forward
-        ).normalized;
-
-        float targetSteering = Vector3.Dot(
-            targetDirection,
-            right
-        );
-
-        // =====================================
-        // 2. UNIKANIE PRZESZKÓD
-        // =====================================
-
-        DetectObstacles();
-
-        float leftObstacle =
-            (obstacleDistances[6] +
-             obstacleDistances[7]) * 0.5f;
-
-        float rightObstacle =
-            (obstacleDistances[2] +
-             obstacleDistances[3]) * 0.5f;
-
-        // Mniejsza wartoœæ oznacza bli¿sz¹ przeszkodê.
-        float obstacleSteering =
-            rightObstacle - leftObstacle;
-
-        // =====================================
-        // 3. £¥CZENIE KIERUNKÓW
-        // =====================================
-
-        float steering = Mathf.Clamp(
-            targetSteering * steeringStrength +
-            obstacleSteering * obstacleAvoidanceStrength,
-            -1f,
-            1f
-        );
-
-        // =====================================
-        // 4. REGULACJA AMPLITUDY CHODU
-        // =====================================
-
-        float frontObstacle = obstacleDistances[0];
-
-        float movementAmplitude = Mathf.Lerp(
-            minimumGaitAmplitude,
-            gaitAmplitude,
-            frontObstacle
-        );
-
-        // =====================================
-        // 5. GENEROWANIE FAZY CHODU
-        // =====================================
-
-        gaitPhase += Time.fixedDeltaTime *
-                     gaitFrequency *
-                     Mathf.PI * 2f;
-
-        // =====================================
-        // 6. STEROWANIE GÓRNYMI STAWAMI
-        // =====================================
-
         for (int i = 0; i < UpperJoint.Length; i++)
         {
-            // Zak³adana kolejnoœæ:
-            // 0 - przednia lewa
-            // 1 - przednia prawa
-            // 2 - tylna lewa
-            // 3 - tylna prawa
+            actions[index++] = standingUpperX;
 
-            float phaseOffset = (i == 0 || i == 3)
-                ? 0f
-                : Mathf.PI;
+            float z = (i == 0 || i == 3)
+                ? -standingUpperZ
+                : standingUpperZ;
 
-            float phase = gaitPhase + phaseOffset;
-
-            float swing = Mathf.Sin(phase);
-
-            float actionX = swing * movementAmplitude;
-
-            // Korekta kierunku skrêtu.
-            float actionZ = steering * 0.5f;
-
-            // Przy skrêcie ograniczamy ruch koñczyn.
-            actionX *= 1f - Mathf.Abs(steering) * 0.3f;
-
-            actions[index++] = Mathf.Clamp(
-                actionX,
-                -1f,
-                1f
-            );
-
-            actions[index++] = Mathf.Clamp(
-                actionZ,
-                -1f,
-                1f
-            );
+            actions[index++] = z;
         }
-
-        // =====================================
-        // 7. STEROWANIE DOLNYMI STAWAMI
-        // =====================================
 
         for (int i = 0; i < LowerJoint.Length; i++)
         {
-            float phaseOffset = (i == 0 || i == 3)
-                ? 0f
-                : Mathf.PI;
-
-            float phase = gaitPhase + phaseOffset;
-
-            float kneeMovement = Mathf.Max(
-                0f,
-                Mathf.Sin(phase)
-            );
-
-            float actionX = -kneeMovement *
-                            movementAmplitude;
-
-            actions[index++] = Mathf.Clamp(
-                actionX,
-                -1f,
-                1f
-            );
+            actions[index++] = standingLowerX;
         }
     }
 }

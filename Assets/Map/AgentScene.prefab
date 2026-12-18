@@ -437,6 +437,14 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 5904504167185133547}
     - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
+      propertyPath: standingLowerX
+      value: -0.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
+      propertyPath: standingUpperZ
+      value: 0.65
+      objectReference: {fileID: 0}
+    - target: {fileID: 2382622626933831847, guid: 24e70672382da624f936f560347ed379, type: 3}
       propertyPath: checkpointManager
       value: 
       objectReference: {fileID: 232518100607637234}
