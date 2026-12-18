@@ -14,25 +14,18 @@ public class CrawlerAgent : Agent
 
     [Header("Feet Detection")]
     public Collider[] FeetTrigger;
-    public int minimumFeetOnGround = 3;
 
     private bool[] feetOnGround;
 
     [Header("Target")]
     public Transform target;
     public float targetSpawnHeight = 0.5f;
-    public float targetClearanceRadius = 2f;
+    public float targetClearanceRadius = 3f;
     public int maxSpawnAttempts = 100;
 
     [Header("Episode Settings")]
     public int maxEpisodeSteps = 0;
     public float fallHeight = 0.3f;
-
-    [Header("Random Start Height")]
-    [Range(0f, 1f)]
-    public float raisedStartChance = 0.0f;
-    public float minStartHeightOffset = 0.1f;
-    public float maxStartHeightOffset = 0.3f;
 
     [Header("Standing Settings")]
     [Range(0.1f, 1.5f)]
@@ -43,21 +36,21 @@ public class CrawlerAgent : Agent
     public float uprightDotThreshold = 0.75f;
 
     [Header("Energy System")]
-    public float maxEnergy = 100f;
+    public float maxEnergy = 45f;
     public float currentEnergy;
     public float energyDrainPerSecond = 1f;
-    public float energyDepletedPenalty = -1f;
+    public float energyDepletedPenalty = -3f;
 
     [Header("Rewards")]
-    public float collectionReward = 10.0f;
+    public float collectionReward = 5.0f;
     public float standingReward = 0.001f;
-    public float uprightReward = 0.0005f;
     public float targetProgressReward = 0.01f;
+    public float forwardReward = 0.01f;
 
     private float previousTargetDistance;
 
     [Header("Penalties")]
-    public float fallPenalty = -1f;
+    public float fallPenalty = -2f;
     public float collisionPenalty = -1f;
     public float collisionPenaltyCooldown = 0.5f;
 
@@ -474,18 +467,6 @@ public class CrawlerAgent : Agent
         lastEvent = "Episode started";
 
         Vector3 spawnPosition = startPosition;
-
-        if (Random.value < raisedStartChance)
-        {
-            float heightOffset = Random.Range(
-                minStartHeightOffset,
-                maxStartHeightOffset
-            );
-
-            spawnPosition += WorldUp * heightOffset;
-        }
-
-
         ResetRobot(spawnPosition);
 
         previousUprightDot = Vector3.Dot(BodyUp, WorldUp);
@@ -692,7 +673,47 @@ public class CrawlerAgent : Agent
         float uprightDot = Vector3.Dot(BodyUp, WorldUp);
         float bodyHeight = crawlerRigidbody.position.y - groundHeight;
 
-        int touchingFeet = GetTouchingFeetCount();
+        Vector3 horizontalVelocity = Vector3.ProjectOnPlane(
+    crawlerRigidbody.linearVelocity,
+    WorldUp
+);
+
+        Vector3 forwardFlat = Vector3.ProjectOnPlane(
+            BodyForward,
+            WorldUp
+        );
+
+        float forwardSpeed = 0f;
+
+        if (forwardFlat.sqrMagnitude > 0.0001f)
+        {
+            forwardFlat.Normalize();
+
+            forwardSpeed = Vector3.Dot(
+                horizontalVelocity,
+                forwardFlat
+            );
+
+            // Nagroda za rzeczywisty ruch do przodu.
+            float movementReward = Mathf.Max(0f, forwardSpeed)
+                * forwardReward
+                * Time.fixedDeltaTime;
+
+            AddReward(movementReward);
+
+            // Wizualizacja kierunku ruchu.
+            Debug.DrawRay(
+                crawlerRigidbody.position,
+                forwardFlat * 2f,
+                Color.cyan
+            );
+
+            Debug.DrawRay(
+                crawlerRigidbody.position,
+                horizontalVelocity,
+                Color.green
+            );
+        }
 
         if (uprightDot < fallAngleThreshold)
         {
@@ -714,13 +735,10 @@ public class CrawlerAgent : Agent
         AddReward(distanceChange * targetProgressReward);
         previousTargetDistance = currentDistance;
 
-        float uprightProgress = uprightDot - previousUprightDot;
-        AddReward(uprightProgress * uprightReward);
-
         bool upright = uprightDot >= uprightDotThreshold;
         bool bodyRaised = bodyHeight >= calculatedStandingHeight - standingTolerance;
-        bool feetStable = touchingFeet >= minimumFeetOnGround;
-        if (upright && bodyRaised && feetStable)
+
+        if (upright && bodyRaised)
         {
             AddReward(standingReward);
             agentState = "Standing";
@@ -745,6 +763,8 @@ public class CrawlerAgent : Agent
         agentState = "Target collected";
         lastEvent = "Target collected! Energy restored.";
 
+        checkpointManager.ResetCheckpoints();
+        
         if (target != null)
         {
             target.position = GetRandomTargetPosition();

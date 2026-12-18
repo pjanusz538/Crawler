@@ -20,9 +20,13 @@ public class MazeCheckpointManager : MonoBehaviour
     [Header("Checkpoint Settings")]
     public float checkpointHeight = 0.5f;
     public float checkpointRadius = 1.5f;
-    public float checkpointReward = 0.1f;
+    public float checkpointReward = 0.001f;
 
-    public int checkpointsPerEpisode = 26;
+    public int checkpointsPerEpisode = 0;
+
+    [Header("Checkpoint Energy")]
+    public float checkpointEnergyGain = 15f;
+    public bool restoreFullEnergy = false;
 
     private readonly List<MazeCheckpoint> checkpoints =
         new List<MazeCheckpoint>();
@@ -192,8 +196,19 @@ public class MazeCheckpointManager : MonoBehaviour
         if (agent != crawlerAgent || checkpoint == null)
             return;
 
-        agent.AddReward(checkpointReward);
         checkpoint.gameObject.SetActive(false);
+
+        if (restoreFullEnergy)
+        {
+            agent.currentEnergy = agent.maxEnergy;
+        }
+        else
+        {
+            agent.currentEnergy = Mathf.Min(
+                agent.maxEnergy,
+                agent.currentEnergy + checkpointEnergyGain
+            );
+        }
     }
 
     private void OnDrawGizmosSelected()
