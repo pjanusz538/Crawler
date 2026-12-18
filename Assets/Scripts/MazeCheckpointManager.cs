@@ -1,4 +1,3 @@
-
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -21,9 +20,9 @@ public class MazeCheckpointManager : MonoBehaviour
     [Header("Checkpoint Settings")]
     public float checkpointHeight = 0.5f;
     public float checkpointRadius = 1.5f;
-    public float checkpointReward = 0.5f;
+    public float checkpointReward = 0.1f;
 
-    public int checkpointsPerEpisode = 3;
+    public int checkpointsPerEpisode = 26;
 
     private readonly List<MazeCheckpoint> checkpoints =
         new List<MazeCheckpoint>();

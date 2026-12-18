@@ -43,10 +43,13 @@ public class CrawlerAgent : Agent
     public float uprightDotThreshold = 0.75f;
 
     [Header("Rewards")]
-    public float collectionReward = 5.0f;
+    public float collectionReward = 10.0f;
     public float standingReward = 0.002f;
     public float uprightReward = 0.75f;
     public float feetReward = 0.001f;
+    public float targetProgressReward = 0.03f;
+
+    private float previousTargetDistance;
 
     [Header("Penalties")]
     public float fallPenalty = -1f;
@@ -487,6 +490,11 @@ public class CrawlerAgent : Agent
             target.position = GetRandomTargetPosition();
         }
 
+        previousTargetDistance = Vector3.Distance(
+            crawlerRigidbody.position,
+            target.position
+        );
+
         for (int i = 0; i < feetOnGround.Length; i++)
             feetOnGround[i] = false;
 
@@ -681,6 +689,18 @@ public class CrawlerAgent : Agent
             return;
         }
 
+        float currentDistance = Vector3.Distance(
+            crawlerRigidbody.position,
+            target.position
+        );
+
+        float distanceChange =
+            previousTargetDistance - currentDistance;
+
+        AddReward(distanceChange * targetProgressReward);
+
+        previousTargetDistance = currentDistance;
+
         // Nagroda za poprawê orientacji cia³a.
         float uprightProgress = uprightDot - previousUprightDot;
         AddReward(uprightProgress * uprightReward);
@@ -722,6 +742,11 @@ public class CrawlerAgent : Agent
         if (target != null)
         {
             target.position = GetRandomTargetPosition();
+
+            previousTargetDistance = Vector3.Distance(
+                crawlerRigidbody.position,
+                target.position
+            );
         }
     }
 
